@@ -6,7 +6,19 @@ Federal** (código aberto desde novembro de 2026), gera os lançamentos contábe
 dobradas e alimenta a apuração mensal de **CBS e IBS** com crédito e débito.
 
 Java 25 · Spring Boot 4.1 · Spring Modulith · PostgreSQL com RLS · Kafka · Keycloak ·
-Cloudflare R2 · Kubernetes (Helm, CloudNativePG, Strimzi) · Terraform · OpenTelemetry · Testcontainers
+Cloudflare R2 · Kubernetes (Helm, CloudNativePG, Strimzi) · Terraform · OpenTelemetry · Testcontainers ·
+Next.js 16 · React 19 · Tailwind CSS 4 · Auth.js
+
+## Estrutura
+
+| Pasta | O que é |
+|---|---|
+| [`apps/api`](apps/api) | Backend: monolito modular em Java/Spring (Maven). A API REST, os testes e o `Dockerfile` da imagem. |
+| [`apps/web`](apps/web) | Frontend do escritório em Next.js (App Router). BFF: fala com a API pelo servidor, com o token do usuário. |
+| [`apps/calculadora`](apps/calculadora) | Imagem da Calculadora de Tributos da Receita, compilada da tag oficial. |
+| [`docker`](docker) | Init do PostgreSQL e realm do Keycloak usados no compose e no kind. |
+| [`deploy`](deploy) | Helm, kind, Terraform do Cloudflare R2. |
+| [`docs`](docs) | ADRs, catálogo de erros e o contrato OpenAPI (`docs/openapi.json`) do qual o web gera os tipos. |
 
 ---
 
@@ -14,7 +26,8 @@ Cloudflare R2 · Kubernetes (Helm, CloudNativePG, Strimzi) · Terraform · OpenT
 
 ```mermaid
 flowchart LR
-    U[Contador<br/>JWT Keycloak] -->|REST| API
+    U[Contador<br/>navegador] -->|HTTPS| WEB[apps/web<br/>Next.js BFF]
+    WEB -->|REST + JWT do Keycloak| API
 
     subgraph API[Razão - monolito modular]
         E[empresas]
@@ -80,9 +93,9 @@ Três camadas:
 
 | Camada | Comando | O que roda de verdade |
 |---|---|---|
-| Unidade | `./mvnw test` | Regras puras: partidas dobradas, apuração, CNPJ, conversão da resposta da calculadora, XML da NF-e contra o XSD oficial, assinatura e regras da SEFAZ simulada, aplicação do perfil de emissão |
-| Integração | `./mvnw verify` | `FluxoContabilIT`: Spring + PostgreSQL + Kafka (Testcontainers). Calculadora e login simulados |
-| Ponta a ponta | `docker compose up -d --build --wait razao`<br>`./mvnw -Pe2e verify` | `RazaoE2E`: o sistema no ar, testado só pela API HTTP. Calculadora **real** da Receita, login **real** no Keycloak, Postgres e Kafka |
+| Unidade | `cd apps/api && ./mvnw test` | Regras puras: partidas dobradas, apuração, CNPJ, conversão da resposta da calculadora, XML da NF-e contra o XSD oficial, assinatura e regras da SEFAZ simulada, aplicação do perfil de emissão |
+| Integração | `cd apps/api && ./mvnw verify` | `FluxoContabilIT`: Spring + PostgreSQL + Kafka (Testcontainers). Calculadora e login simulados |
+| Ponta a ponta | `docker compose up -d --build --wait razao`<br>`cd apps/api && ./mvnw -Pe2e verify` | `RazaoE2E`: o sistema no ar, testado só pela API HTTP. Calculadora **real** da Receita, login **real** no Keycloak, Postgres e Kafka |
 
 Os testes e2e conferem os valores de tributo contra o exemplo publicado na documentação da própria
 calculadora (curso de R$ 1.200 com redução de 60% → CBS R$ 42,24). Também cobrem crédito maior que
@@ -97,10 +110,22 @@ docker compose up --build
 - API: http://localhost:8080/swagger-ui.html
 - Calculadora da Receita: http://localhost:8081/api/swagger-ui.html
 - Keycloak: http://localhost:8180 (admin/admin). Usuários: `contador.tatui`, `auditor.tatui`, `contador.curitiba` (senha `razao`)
-- Grafana (traces, métricas, logs): http://localhost:3000
+- Grafana (traces, métricas, logs): http://localhost:3001
 - MinIO, no lugar do R2: http://localhost:9001 (razao / razao-secret)
 
-Depois é só seguir [`http/razao.http`](http/razao.http) (IntelliJ ou VS Code REST Client).
+Depois é só seguir [`apps/api/http/razao.http`](apps/api/http/razao.http) (IntelliJ ou VS Code REST Client).
+
+### Frontend (apps/web)
+Com o compose no ar (API e Keycloak):
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # e gere o AUTH_SECRET: npx auth secret
+pnpm dev                                        # http://localhost:3000
+```
+Entre com `contador.tatui` / `razao`. O cliente `razao-web` já vem no realm do Keycloak.
+Telas: empresas, configuração de emissão, perfis de emissão, emissão de NF-e com prévia dos
+tributos, notas emitidas (download do XML), documentos, lançamentos, balancete e apuração.
+Os tipos da API são gerados do contrato: `pnpm api:gen` (ou `pnpm --filter web api:gen:live` com a API no ar).
 
 ### Kubernetes local (kind)
 ```bash
@@ -168,5 +193,5 @@ A Calculadora de Tributos é da Secretaria Especial da Receita Federal do Brasil
 [ReceitaFederal/calculadora-rtc-regime-regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular).
 Este repositório não copia o código dela: a imagem é compilada a partir da tag oficial.
 
-Os XSD da NF-e (`src/main/resources/nfe/schemas`) são os publicados no Portal Nacional da NF-e,
+Os XSD da NF-e (`apps/api/src/main/resources/nfe/schemas`) são os publicados no Portal Nacional da NF-e,
 na versão com os grupos da reforma tributária, obtidos de [Samuel-Oliveira/Java_NFe](https://github.com/Samuel-Oliveira/Java_NFe) (MIT).

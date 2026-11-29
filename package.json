@@ -1,0 +1,16 @@
+{
+  "name": "razao",
+  "private": true,
+  "description": "Monorepo do Razão: apps/api (Java/Spring), apps/web (Next.js), apps/calculadora (imagem da calculadora da Receita)",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "lint": "pnpm --filter web lint",
+    "typecheck": "pnpm --filter web typecheck",
+    "api:gen": "pnpm --filter web api:gen"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

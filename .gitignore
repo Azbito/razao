@@ -8,3 +8,8 @@ target/
 *.tfstate
 *.tfstate.*
 *.tfvars
+
+# Node (apps/web)
+node_modules/
+.next/
+.env.local
