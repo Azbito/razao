@@ -25,21 +25,47 @@ jobs:
           java-version: '25'
           cache: maven
       - name: mvn verify
+        working-directory: apps/api
         run: ./mvnw -B verify
       - name: Documentação dos módulos (Spring Modulith)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: modulith-docs
-          path: target/spring-modulith-docs
+          path: apps/api/target/spring-modulith-docs
       - name: Relatórios de teste
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: relatorios-teste
           path: |
-            target/surefire-reports
-            target/failsafe-reports
+            apps/api/target/surefire-reports
+            apps/api/target/failsafe-reports
+
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tipos gerados batem com o contrato da API
+        run: |
+          pnpm api:gen
+          git diff --exit-code apps/web/src/lib/api/schema.d.ts
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Build
+        run: pnpm build
+        env:
+          AUTH_SECRET: ci-somente-para-build
+          AUTH_KEYCLOAK_ID: razao-web
+          AUTH_KEYCLOAK_SECRET: ci
+          AUTH_KEYCLOAK_ISSUER: http://localhost:8180/realms/razao
 
   helm:
     name: Infra (Helm + Terraform)
@@ -78,6 +104,7 @@ jobs:
       - name: Subir o sistema (API, calculadora, Postgres, Kafka, Keycloak)
         run: docker compose up -d --build --wait --wait-timeout 900 razao
       - name: Testes ponta a ponta
+        working-directory: apps/api
         run: ./mvnw -B -Pe2e verify
       - name: Logs dos containers
         if: failure()
@@ -88,7 +115,7 @@ jobs:
           name: e2e-logs
           path: |
             compose.log
-            target/failsafe-reports
+            apps/api/target/failsafe-reports
       - name: Derrubar
         if: always()
         run: docker compose down -v
@@ -96,7 +123,7 @@ jobs:
   imagens:
     name: Imagens (GHCR)
     if: github.ref == 'refs/heads/main'
-    needs: [build, helm, e2e]
+    needs: [build, web, helm, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +136,7 @@ jobs:
       - name: Razão
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: apps/api
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/razao:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/razao:latest
           cache-from: type=gha
@@ -117,7 +144,7 @@ jobs:
       - name: Calculadora da Receita
         uses: docker/build-push-action@v6
         with:
-          context: calculadora
+          context: apps/calculadora
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/calculadora-rtc:1.7.3
           cache-from: type=gha,scope=calculadora

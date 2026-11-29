@@ -1,5 +1,5 @@
 # Keycloak em modo dev, só para o ambiente local. O realm vem do ConfigMap keycloak-realm
-# (criado pelo up.sh a partir de keycloak/realm-razao.json).
+# (criado pelo up.sh a partir de docker/keycloak/realm-razao.json).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
