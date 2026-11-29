@@ -1,0 +1,84 @@
+{
+  "realm": "razao",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "CONTADOR", "description": "Lê e escreve dados do escritório" },
+      { "name": "AUDITOR", "description": "Somente leitura" }
+    ]
+  },
+  "groups": [
+    {
+      "name": "escritorio-tatui",
+      "attributes": { "escritorio_id": ["0b0e7a1c-3f5d-4c8e-9a2b-1d6f4e8c7a01"] }
+    },
+    {
+      "name": "escritorio-curitiba",
+      "attributes": { "escritorio_id": ["5c2d9e4f-7b1a-4d3c-8e6f-2a9b0c1d3e02"] }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "razao-cli",
+      "name": "Razão - cliente de desenvolvimento",
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "escritorio_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "escritorio_id",
+            "claim.name": "escritorio_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "contador.tatui",
+      "enabled": true,
+      "email": "contador.tatui@razao.local",
+      "emailVerified": true,
+      "firstName": "Contador",
+      "lastName": "Tatuí",
+      "credentials": [{ "type": "password", "value": "razao", "temporary": false }],
+      "realmRoles": ["CONTADOR"],
+      "groups": ["/escritorio-tatui"]
+    },
+    {
+      "username": "auditor.tatui",
+      "enabled": true,
+      "email": "auditor.tatui@razao.local",
+      "emailVerified": true,
+      "firstName": "Auditor",
+      "lastName": "Tatuí",
+      "credentials": [{ "type": "password", "value": "razao", "temporary": false }],
+      "realmRoles": ["AUDITOR"],
+      "groups": ["/escritorio-tatui"]
+    },
+    {
+      "username": "contador.curitiba",
+      "enabled": true,
+      "email": "contador.curitiba@razao.local",
+      "emailVerified": true,
+      "firstName": "Contador",
+      "lastName": "Curitiba",
+      "credentials": [{ "type": "password", "value": "razao", "temporary": false }],
+      "realmRoles": ["CONTADOR"],
+      "groups": ["/escritorio-curitiba"]
+    }
+  ]
+}

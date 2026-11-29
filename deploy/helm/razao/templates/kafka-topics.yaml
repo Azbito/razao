@@ -1,0 +1,18 @@
+{{- if .Values.kafka.topicos.criar }}
+{{- range $topico := list "razao.fiscal.documento-registrado" "razao.apuracao.fechada" }}
+---
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: {{ $topico }}
+  labels:
+    strimzi.io/cluster: {{ $.Values.kafka.topicos.cluster }}
+spec:
+  topicName: {{ $topico }}
+  partitions: {{ $.Values.kafka.topicos.particoes }}
+  replicas: {{ $.Values.kafka.topicos.replicas }}
+  config:
+    retention.ms: 604800000
+    min.insync.replicas: {{ if gt (int $.Values.kafka.topicos.replicas) 1 }}2{{ else }}1{{ end }}
+{{- end }}
+{{- end }}

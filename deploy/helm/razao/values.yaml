@@ -1,0 +1,100 @@
+## ------------------------------------------------------------------ API (Spring Boot)
+image:
+  repository: ghcr.io/azbito/razao
+  tag: ""            # vazio = appVersion do Chart
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits:   { memory: 1Gi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  minAvailable: 1
+
+service:
+  port: 8080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: razao.local
+  tls: []
+
+config:
+  oidcIssuer: http://keycloak.razao.svc:8080/realms/razao
+  oidcJwks: http://keycloak.razao.svc:8080/realms/razao/protocol/openid-connect/certs
+  otlpEndpoint: http://otel-collector.observability.svc:4318/v1/traces
+  tracingSampling: "0.1"
+  dbPoolSize: 20
+
+## Credenciais do banco. Com CloudNativePG, o operador cria o secret do dono
+## (<cluster>-app) e o do razao_app vem de database.appSecret.
+database:
+  host: razao-pg-rw
+  name: razao
+  ownerSecret: razao-pg-app        # gerado pelo CNPG: usuário dono (migrations)
+  appSecret: razao-db-app          # razao_app (aplicação, sujeito a RLS)
+
+kafka:
+  bootstrap: razao-kafka-kafka-bootstrap:9092
+  ## Strimzi: cria KafkaTopic declarativamente (GitOps) em vez de o app criar tópicos.
+  topicos:
+    criar: true
+    cluster: razao-kafka
+    replicas: 3
+    particoes: 6
+
+## ------------------------------------------------------------------ Imagens (Cloudflare R2)
+## Bucket criado pelo Terraform (deploy/terraform/cloudflare-r2). As chaves de API do R2 ficam
+## num Secret com access-key-id e secret-access-key (criado fora do chart: External Secrets, Sealed Secrets...).
+storage:
+  endpoint: https://ACCOUNT_ID.r2.cloudflarestorage.com
+  publicEndpoint: ""          # host para assinar URLs, se diferente do endpoint
+  bucket: razao-imagens
+  region: auto                # R2 usa "auto"
+  publicBaseUrl: ""           # domínio público do bucket (ex.: https://imagens.exemplo.com.br); vazio = URL assinada
+  credentialsSecret: razao-r2
+  createBucket: false
+
+## ------------------------------------------------------------------ NF-e
+nfe:
+  autorizador: simulado       # SEFAZ simulada; o adaptador SOAP real entra aqui (ADR 0006)
+  # Secret com o A1 (chaves certificado.p12 e senha). Vazio = certificado de desenvolvimento.
+  certificadoSecret: ""
+
+## ------------------------------------------------------------------ CloudNativePG
+postgres:
+  criarCluster: true
+  nomeCluster: razao-pg          # gera o Service razao-pg-rw e o Secret razao-pg-app
+  instancias: 3
+  storage: 5Gi
+  imagem: ghcr.io/cloudnative-pg/postgresql:17
+
+## ------------------------------------------------------------------ Calculadora da Receita
+calculadora:
+  enabled: true
+  image:
+    repository: ghcr.io/azbito/calculadora-rtc
+    tag: "1.7.3"
+  replicaCount: 2
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits:   { memory: 1536Mi }
+
+## ------------------------------------------------------------------ Observabilidade
+serviceMonitor:
+  enabled: false     # true com prometheus-operator instalado
+  interval: 30s
+
+networkPolicy:
+  enabled: true
+  ## Namespace do ingress controller, que pode falar com a API.
+  ingressNamespace: ingress-nginx

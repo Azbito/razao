@@ -1,0 +1,7 @@
+apiVersion: v2
+name: razao
+description: Sistema contábil multi-tenant com apuração de CBS/IBS pela Calculadora de Tributos da Receita Federal
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords: [contabilidade, reforma-tributaria, cbs, ibs, spring-boot]

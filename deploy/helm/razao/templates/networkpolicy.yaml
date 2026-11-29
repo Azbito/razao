@@ -1,0 +1,43 @@
+{{- if .Values.networkPolicy.enabled }}
+# A calculadora da Receita não tem autenticação (permitAll). Só a API do Razão pode chamá-la.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "razao.fullname" . }}-calculadora
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "razao.calculadora.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "razao.selectorLabels" . | nindent 14 }}
+      ports:
+        - { port: 8080, protocol: TCP }
+    - ports:   # métricas para o Prometheus de qualquer namespace
+        - { port: 9101, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "razao.fullname" . }}-api
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "razao.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+        - podSelector: {}
+      ports:
+        - { port: 8080, protocol: TCP }
+{{- end }}

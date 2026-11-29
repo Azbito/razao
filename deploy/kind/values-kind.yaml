@@ -1,0 +1,39 @@
+# Valores para o cluster local (kind): uma réplica de cada coisa, imagens carregadas localmente.
+image:
+  repository: ghcr.io/azbito/razao
+  tag: dev
+  pullPolicy: Never
+
+replicaCount: 1
+autoscaling:
+  enabled: false
+podDisruptionBudget:
+  minAvailable: 0
+resources:
+  requests: { cpu: 100m, memory: 512Mi }
+  limits:   { memory: 1Gi }
+
+config:
+  # Token obtido via port-forward do Keycloak em localhost:8180; chaves buscadas pelo Service interno.
+  oidcIssuer: http://localhost:8180/realms/razao
+  oidcJwks: http://keycloak:8080/realms/razao/protocol/openid-connect/certs
+  tracingSampling: "0.0"
+
+kafka:
+  topicos:
+    replicas: 1
+
+postgres:
+  instancias: 1
+  storage: 1Gi
+
+calculadora:
+  replicaCount: 1
+
+# MinIO no lugar do R2 (deploy/infra/minio.yaml). Assinatura com localhost:9000 por causa do port-forward.
+storage:
+  endpoint: http://minio:9000
+  publicEndpoint: http://localhost:9000
+  region: us-east-1
+  credentialsSecret: minio-credenciais
+  createBucket: true

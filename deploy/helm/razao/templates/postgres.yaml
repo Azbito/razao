@@ -1,0 +1,48 @@
+{{- if .Values.postgres.criarCluster }}
+{{- $existente := lookup "v1" "Secret" .Release.Namespace .Values.database.appSecret }}
+# Senha do razao_app gerada uma vez e preservada em upgrades (lookup + resource-policy keep).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.database.appSecret }}
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+    cnpg.io/reload: "true"
+  annotations:
+    helm.sh/resource-policy: keep
+type: kubernetes.io/basic-auth
+stringData:
+  username: razao_app
+  {{- if $existente }}
+  password: {{ index $existente.data "password" | b64dec | quote }}
+  {{- else }}
+  password: {{ randAlphaNum 32 | quote }}
+  {{- end }}
+---
+# PostgreSQL gerenciado pelo operador CloudNativePG: réplicas com failover automático,
+# Service razao-pg-rw sempre apontando para o primário.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Values.postgres.nomeCluster }}
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.instancias }}
+  imageName: {{ .Values.postgres.imagem }}
+  storage:
+    size: {{ .Values.postgres.storage }}
+  bootstrap:
+    initdb:
+      database: {{ .Values.database.name }}
+      owner: razao_owner
+  managed:
+    roles:
+      - name: razao_app
+        ensure: present
+        login: true
+        superuser: false
+        bypassrls: false
+        passwordSecret:
+          name: {{ .Values.database.appSecret }}
+{{- end }}

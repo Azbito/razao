@@ -1,0 +1,135 @@
+# Ambiente local completo: docker compose up --build
+#   API:            http://localhost:8080/swagger-ui.html
+#   Calculadora:    http://localhost:8081/api/swagger-ui.html
+#   Keycloak:       http://localhost:8180  (admin / admin)
+#   Grafana (LGTM): http://localhost:3000  (traces, métricas e logs)
+#   MinIO (faz o papel do Cloudflare R2): http://localhost:9001  (razao / razao-secret)
+name: razao
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d razao"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports: ["29092:29092"]
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Emissor fixo: o token tem o mesmo "iss" visto do host e de dentro da rede do compose.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm-razao.json:/opt/keycloak/data/import/realm-razao.json:ro
+    ports: ["8180:8080"]
+    healthcheck:
+      # A imagem do Keycloak não tem curl: HTTP na mão via /dev/tcp (porta de gestão 9000).
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3 &&
+          grep -q UP <&3'
+      interval: 10s
+      retries: 30
+
+  # Em produção é o Cloudflare R2; localmente o MinIO, que fala a mesma API S3.
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: razao
+      MINIO_ROOT_PASSWORD: razao-secret
+    volumes:
+      - miniodata:/data
+    ports: ["9000:9000", "9001:9001"]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 20
+
+  calculadora:
+    build: ./calculadora
+    image: razao/calculadora-rtc:1.7.3
+    ports: ["8081:8080"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/9101 &&
+          printf "GET /health HTTP/1.0\r\n\r\n" >&3 &&
+          grep -q UP <&3'
+      interval: 10s
+      retries: 30
+
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports: ["3000:3000", "4318:4318"]
+
+  razao:
+    build: .
+    image: razao/razao:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      calculadora: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    environment:
+      RAZAO_DB_URL: jdbc:postgresql://postgres:5432/razao
+      RAZAO_KAFKA_BOOTSTRAP: kafka:9092
+      RAZAO_CALCULADORA_URL: http://calculadora:8080
+      RAZAO_OIDC_ISSUER: http://localhost:8180/realms/razao
+      RAZAO_OIDC_JWKS: http://keycloak:8080/realms/razao/protocol/openid-connect/certs
+      RAZAO_OTLP_ENDPOINT: http://lgtm:4318/v1/traces
+      RAZAO_TRACING_SAMPLING: "1.0"
+      RAZAO_STORAGE_ENDPOINT: http://minio:9000
+      # URLs assinadas precisam do host que o navegador enxerga.
+      RAZAO_STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
+      RAZAO_STORAGE_CREATE_BUCKET: "true"
+    ports: ["8080:8080"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf "GET /actuator/health/readiness HTTP/1.0\r\n\r\n" >&3 &&
+          grep -q UP <&3'
+      interval: 10s
+      start_period: 30s
+      retries: 30
+
+volumes:
+  pgdata:
+  miniodata:

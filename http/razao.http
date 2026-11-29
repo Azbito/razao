@@ -1,0 +1,190 @@
+### Coleção de requests (IntelliJ HTTP Client / VS Code REST Client)
+### Ordem: token -> empresa -> venda -> compra -> apuração -> balancete -> fechamento
+
+@api = http://localhost:8080
+@keycloak = http://localhost:8180
+
+### 1. Token do contador do escritório de Tatuí
+# @name login
+POST {{keycloak}}/realms/razao/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=razao-cli&username=contador.tatui&password=razao
+
+> {% client.global.set("token", response.body.access_token); %}
+
+### 2. Cadastrar empresa (CNPJ alfanumérico, válido a partir de 2026)
+# @name empresa
+POST {{api}}/api/companies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "cnpj": "12.ABC.345/01DE-35",
+  "razaoSocial": "Mercadinho Tatuí Ltda",
+  "uf": "SP",
+  "municipioIbge": 3554003,
+  "regime": "REGULAR"
+}
+
+> {% client.global.set("empresa", response.body.id); %}
+
+### 3. Venda: arroz da cesta básica (redução 100%) + serviço de educação (redução 60%)
+POST {{api}}/api/companies/{{empresa}}/documents
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipo": "SAIDA",
+  "modelo": "55",
+  "numero": "1001",
+  "emitidoEm": "2027-03-10T10:00:00-03:00",
+  "itens": [
+    { "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "cst": "200", "cClassTrib": "200003",
+      "quantidade": 20, "unidade": "KG", "valor": 100.00 },
+    { "descricao": "Curso livre", "nbs": "122011200", "cst": "200", "cClassTrib": "200028",
+      "quantidade": 1, "unidade": "UN", "valor": 1200.00 }
+  ]
+}
+
+### 4. Compra de mercadoria (gera crédito de CBS/IBS)
+POST {{api}}/api/companies/{{empresa}}/documents
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipo": "ENTRADA",
+  "modelo": "55",
+  "numero": "55870",
+  "emitidoEm": "2027-03-12T14:30:00-03:00",
+  "itens": [
+    { "descricao": "Material de escritório", "ncm": "48201000", "cst": "000", "cClassTrib": "000001",
+      "quantidade": 50, "unidade": "UN", "valor": 400.00 }
+  ]
+}
+
+### 5. Apuração da competência (débitos - créditos)
+GET {{api}}/api/companies/{{empresa}}/tax-periods/2027-03
+Authorization: Bearer {{token}}
+
+### 6. Lançamentos gerados automaticamente
+GET {{api}}/api/companies/{{empresa}}/journal-entries?from=2027-03-01&to=2027-03-31
+Authorization: Bearer {{token}}
+
+### 7. Balancete de verificação
+GET {{api}}/api/companies/{{empresa}}/trial-balance?from=2027-03-01&to=2027-03-31
+Authorization: Bearer {{token}}
+
+### 8. Fechar a competência (gera lançamento de compensação)
+POST {{api}}/api/companies/{{empresa}}/tax-periods/2027-03/close
+Authorization: Bearer {{token}}
+
+### 9. Isolamento: o contador de Curitiba não enxerga a empresa de Tatuí (404)
+# @name loginCuritiba
+POST {{keycloak}}/realms/razao/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=razao-cli&username=contador.curitiba&password=razao
+
+> {% client.global.set("tokenCuritiba", response.body.access_token); %}
+
+###
+GET {{api}}/api/companies/{{empresa}}
+Authorization: Bearer {{tokenCuritiba}}
+
+### 10. Logo da empresa (vai pro bucket: MinIO local, Cloudflare R2 em produção)
+# Troque o caminho pelo de uma imagem PNG/JPEG/WebP sua.
+PUT {{api}}/api/companies/{{empresa}}/logo
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=fronteira
+
+--fronteira
+Content-Disposition: form-data; name="file"; filename="logo.png"
+Content-Type: image/png
+
+< ./logo.png
+--fronteira--
+
+### 11. URL para exibir o logo (assinada, 10 minutos)
+GET {{api}}/api/companies/{{empresa}}/logo
+Authorization: Bearer {{token}}
+
+### 12. Mesmo erro em inglês e espanhol (código CTB-002 em todos)
+POST {{api}}/api/companies/{{empresa}}/journal-entries
+Authorization: Bearer {{token}}
+Accept-Language: en
+Content-Type: application/json
+
+{"data":"2027-03-05","historico":"Erro","partidas":[{"conta":"1.1.1.01","tipo":"D","valor":100.00},{"conta":"2.3.1.01","tipo":"C","valor":90.00}]}
+
+### 13. Catálogo de códigos de erro (público)
+GET {{api}}/api/error-codes
+Accept-Language: es
+
+### 14. Perfil de emissão do escritório (configura uma vez, vale para várias empresas)
+POST {{api}}/api/invoice-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Venda de mercadoria - Lucro Presumido SP",
+  "padraoDoEscritorio": true,
+  "naturezaOperacao": "Venda de mercadoria",
+  "cfopInterno": "5102",
+  "cfopInterestadual": "6102",
+  "icms": {"cst": "00", "aliquotaInterna": 18, "aliquotaInterestadual": 12},
+  "pis": {"cst": "01", "aliquota": 0.65},
+  "cofins": {"cst": "01", "aliquota": 3.00},
+  "ibsCbs": {"cst": "000", "cClassTrib": "000001"},
+  "informacoesComplementares": "Empresa optante pelo Lucro Presumido"
+}
+
+> {% client.global.set("perfil", response.body.id); %}
+
+### 15. Dados de emissão da empresa (IE, endereço, série). Sem perfilPadraoId, vale o padrão do escritório.
+PUT {{api}}/api/companies/{{empresa}}/invoice-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "inscricaoEstadual": "123456789012",
+  "serie": 1,
+  "ambiente": "HOMOLOGACAO",
+  "endereco": {"logradouro": "Rua XV de Novembro", "numero": "100", "bairro": "Centro", "municipio": "Tatuí", "cep": "18270000"}
+}
+
+### 16. Prévia: o que seria emitido (CFOP, ICMS, PIS, COFINS, CBS, IBS) sem numerar nem enviar
+POST {{api}}/api/companies/{{empresa}}/invoices/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "destinatario": {
+    "documento": "11.444.777/0001-61",
+    "nome": "Atacado Curitiba Ltda",
+    "endereco": {"logradouro": "Av. Sete de Setembro", "numero": "200", "bairro": "Centro",
+                 "municipioIbge": 4106902, "municipio": "Curitiba", "uf": "PR", "cep": "80010000"}
+  },
+  "itens": [{"codigo": "ARZ-01", "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "quantidade": 2, "valorUnitario": 600}]
+}
+
+### 17. Emitir NF-e: só destinatário e itens, o resto vem do perfil
+POST {{api}}/api/companies/{{empresa}}/invoices
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "destinatario": {
+    "documento": "11.444.777/0001-61",
+    "nome": "Atacado Curitiba Ltda",
+    "endereco": {"logradouro": "Av. Sete de Setembro", "numero": "200", "bairro": "Centro",
+                 "municipioIbge": 4106902, "municipio": "Curitiba", "uf": "PR", "cep": "80010000"}
+  },
+  "itens": [{"codigo": "ARZ-01", "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "quantidade": 2, "valorUnitario": 600}]
+}
+
+> {% client.global.set("nota", response.body.id); %}
+
+### 18. XML autorizado (nfeProc: NF-e assinada + protocolo)
+GET {{api}}/api/invoices/{{nota}}/xml
+Authorization: Bearer {{token}}

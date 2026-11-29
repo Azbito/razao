@@ -1,0 +1,139 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "razao.fullname" . }}
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      {{- include "razao.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "razao.selectorLabels" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "{{ .Values.service.port }}"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "razao.selectorLabels" . | nindent 14 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RAZAO_DB_URL
+              value: "jdbc:postgresql://{{ .Values.database.host }}:5432/{{ .Values.database.name }}"
+            - name: RAZAO_DB_OWNER_USER
+              valueFrom: { secretKeyRef: { name: {{ .Values.database.ownerSecret }}, key: username } }
+            - name: RAZAO_DB_OWNER_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.database.ownerSecret }}, key: password } }
+            - name: RAZAO_DB_USER
+              valueFrom: { secretKeyRef: { name: {{ .Values.database.appSecret }}, key: username } }
+            - name: RAZAO_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.database.appSecret }}, key: password } }
+            - name: RAZAO_DB_POOL
+              value: {{ .Values.config.dbPoolSize | quote }}
+            - name: RAZAO_KAFKA_BOOTSTRAP
+              value: {{ .Values.kafka.bootstrap | quote }}
+            - name: RAZAO_KAFKA_CRIAR_TOPICOS
+              value: {{ not .Values.kafka.topicos.criar | quote }}
+            - name: RAZAO_CALCULADORA_URL
+              value: "http://{{ include "razao.fullname" . }}-calculadora:8080"
+            - name: RAZAO_OIDC_ISSUER
+              value: {{ .Values.config.oidcIssuer | quote }}
+            - name: RAZAO_OIDC_JWKS
+              value: {{ .Values.config.oidcJwks | quote }}
+            - name: RAZAO_OTLP_ENDPOINT
+              value: {{ .Values.config.otlpEndpoint | quote }}
+            - name: RAZAO_TRACING_SAMPLING
+              value: {{ .Values.config.tracingSampling | quote }}
+            - name: RAZAO_STORAGE_ENDPOINT
+              value: {{ .Values.storage.endpoint | quote }}
+            - name: RAZAO_STORAGE_PUBLIC_ENDPOINT
+              value: {{ .Values.storage.publicEndpoint | quote }}
+            - name: RAZAO_STORAGE_BUCKET
+              value: {{ .Values.storage.bucket | quote }}
+            - name: RAZAO_STORAGE_REGION
+              value: {{ .Values.storage.region | quote }}
+            - name: RAZAO_STORAGE_PUBLIC_BASE_URL
+              value: {{ .Values.storage.publicBaseUrl | quote }}
+            - name: RAZAO_STORAGE_CREATE_BUCKET
+              value: {{ .Values.storage.createBucket | quote }}
+            - name: RAZAO_STORAGE_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.storage.credentialsSecret }}, key: access-key-id } }
+            - name: RAZAO_STORAGE_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.storage.credentialsSecret }}, key: secret-access-key } }
+            - name: RAZAO_NFE_AUTORIZADOR
+              value: {{ .Values.nfe.autorizador | quote }}
+            {{- if .Values.nfe.certificadoSecret }}
+            - name: RAZAO_NFE_CERTIFICADO
+              value: file:/run/secrets/nfe/certificado.p12
+            - name: RAZAO_NFE_SENHA_CERTIFICADO
+              valueFrom: { secretKeyRef: { name: {{ .Values.nfe.certificadoSecret }}, key: senha } }
+            {{- end }}
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          lifecycle:
+            # Dá tempo de o Service tirar o pod do balanceamento antes do shutdown gracioso.
+            preStop:
+              sleep: { seconds: 10 }
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.nfe.certificadoSecret }}
+            - name: certificado-nfe
+              mountPath: /run/secrets/nfe
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.nfe.certificadoSecret }}
+        - name: certificado-nfe
+          secret:
+            secretName: {{ .Values.nfe.certificadoSecret }}
+            defaultMode: 0440   # leitura pelo fsGroup 10001; ninguém mais
+            items:
+              - key: certificado.p12
+                path: certificado.p12
+        {{- end }}

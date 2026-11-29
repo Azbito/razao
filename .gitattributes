@@ -1,0 +1,4 @@
+# Scripts precisam de LF mesmo clonando no Windows (senão o build Docker quebra).
+mvnw     text eol=lf
+*.sh     text eol=lf
+*.cmd    text eol=crlf
