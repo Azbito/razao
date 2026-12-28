@@ -4,18 +4,18 @@
 
 ## Contexto
 Cada escritório contábil (tenant) vê só as próprias empresas e lançamentos. Filtrar por
-`escritorio_id` em cada query depende de nenhum desenvolvedor esquecer um `WHERE`, e um
+`tenant_id` em cada query depende de nenhum desenvolvedor esquecer um `WHERE`, e um
 esquecimento vaza dados fiscais de terceiros.
 
 ## Decisão
-- Toda tabela multi-tenant tem `escritorio_id` e uma política RLS
-  `USING (escritorio_id = app_escritorio()) WITH CHECK (...)`, com `FORCE ROW LEVEL SECURITY`.
-- O escritório vem do claim `escritorio_id` do JWT (grupo do Keycloak), é ligado num
-  `ScopedValue` (Java 25) e gravado em `app.escritorio_id` quando a conexão sai do pool
+- Toda tabela multi-tenant tem `tenant_id` e uma política RLS
+  `USING (tenant_id = app_tenant()) WITH CHECK (...)`, com `FORCE ROW LEVEL SECURITY`.
+- O escritório vem do claim `tenant_id` do JWT (grupo do Keycloak), é ligado num
+  `ScopedValue` (Java 25) e gravado em `app.tenant_id` quando a conexão sai do pool
   (`TenantAwareDataSource`).
 - Sem escritório ligado, o valor é vazio, a função devolve `NULL` e nenhuma linha passa (fail closed).
 - Dois papéis no banco: `razao_owner` (migrations) e `razao_app` (aplicação, sem BYPASSRLS).
-- `razao_app` não tem `UPDATE`/`DELETE` em `lancamento` e `partida`: a imutabilidade da
+- `razao_app` não tem `UPDATE`/`DELETE` em `journal_entry` e `journal_entry_line`: a imutabilidade da
   escrituração é garantida pelo banco, não só pelo código.
 
 ## Consequências
@@ -24,5 +24,5 @@ esquecimento vaza dados fiscais de terceiros.
   obtida no início dela). Por isso eles usam `@Async @TransactionalEventListener` e chamam um
   serviço `@Transactional`, em vez de `@ApplicationModuleListener`.
 - Um `set_config` extra por checkout de conexão: custo desprezível perto do ganho de segurança.
-- Testado de ponta a ponta em `FluxoContabilIT` (outro escritório recebe 404; conexão sem
+- Testado de ponta a ponta em `AccountingFlowIT` (outro escritório recebe 404; conexão sem
   tenant não vê nenhuma linha; `UPDATE` em lançamento é negado).

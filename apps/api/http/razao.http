@@ -1,8 +1,13 @@
 ### Coleção de requests (IntelliJ HTTP Client / VS Code REST Client)
 ### Ordem: token -> empresa -> venda -> compra -> apuração -> balancete -> fechamento
+### As datas são de março de 2027, quando a cobrança da CBS começa. Suba com o relógio adiantado:
+###   RAZAO_CLOCK_OFFSET=P120D docker compose up -d --build --wait razao
 
 @api = http://localhost:8080
 @keycloak = http://localhost:8180
+
+### Antes: o contador só vê algo depois de liberado pelo admin.tatui, na tela Equipe do web
+### (ou em /api/team/members). Sem isso, as chamadas abaixo respondem AUT-004.
 
 ### 1. Token do contador do escritório de Tatuí
 # @name login
@@ -14,108 +19,109 @@ grant_type=password&client_id=razao-cli&username=contador.tatui&password=razao
 > {% client.global.set("token", response.body.access_token); %}
 
 ### 2. Cadastrar empresa (CNPJ alfanumérico, válido a partir de 2026)
-# @name empresa
+# @name company
 POST {{api}}/api/companies
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "cnpj": "12.ABC.345/01DE-35",
-  "razaoSocial": "Mercadinho Tatuí Ltda",
-  "uf": "SP",
-  "municipioIbge": 3554003,
+  "taxId": "12.ABC.345/01DE-35",
+  "legalName": "Mercadinho Tatuí Ltda",
+  "state": "SP",
+  "cityCode": 3554003,
   "regime": "REGULAR"
 }
 
-> {% client.global.set("empresa", response.body.id); %}
+> {% client.global.set("company", response.body.id); %}
 
 ### 3. Venda: arroz da cesta básica (redução 100%) + serviço de educação (redução 60%)
-POST {{api}}/api/companies/{{empresa}}/documents
+POST {{api}}/api/companies/{{company}}/documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "tipo": "SAIDA",
-  "modelo": "55",
-  "numero": "1001",
-  "emitidoEm": "2027-03-10T10:00:00-03:00",
-  "itens": [
-    { "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "cst": "200", "cClassTrib": "200003",
-      "quantidade": 20, "unidade": "KG", "valor": 100.00 },
-    { "descricao": "Curso livre", "nbs": "122011200", "cst": "200", "cClassTrib": "200028",
-      "quantidade": 1, "unidade": "UN", "valor": 1200.00 }
+  "type": "SALE",
+  "model": "55",
+  "number": "1001",
+  "issuedAt": "2027-03-10T10:00:00-03:00",
+  "items": [
+    { "description": "Arroz tipo 1 5kg", "commodityCode": "10063021", "taxSituation": "200", "taxClassification": "200003",
+      "quantity": 20, "unit": "KG", "amount": 100.00 },
+    { "description": "Curso livre", "serviceCode": "122011200", "taxSituation": "200", "taxClassification": "200028",
+      "quantity": 1, "unit": "UN", "amount": 1200.00 }
   ]
 }
 
-### 4. Compra de mercadoria (gera crédito de CBS/IBS)
-POST {{api}}/api/companies/{{empresa}}/documents
+### 4. Compra de mercadoria (o crédito de CBS/IBS fica esperando confirmação)
+POST {{api}}/api/companies/{{company}}/documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "tipo": "ENTRADA",
-  "modelo": "55",
-  "numero": "55870",
-  "emitidoEm": "2027-03-12T14:30:00-03:00",
-  "itens": [
-    { "descricao": "Material de escritório", "ncm": "48201000", "cst": "000", "cClassTrib": "000001",
-      "quantidade": 50, "unidade": "UN", "valor": 400.00 }
+  "type": "PURCHASE",
+  "model": "55",
+  "number": "55870",
+  "issuedAt": "2027-03-12T14:30:00-03:00",
+  "counterparty": {"taxId": "11.444.777/0001-61", "name": "Atacado Curitiba Ltda"},
+  "items": [
+    { "description": "Material de escritório", "commodityCode": "48201000", "taxSituation": "000", "taxClassification": "000001",
+      "quantity": 50, "unit": "UN", "amount": 400.00 }
   ]
 }
 
 ### 5. Apuração da competência (débitos - créditos)
-GET {{api}}/api/companies/{{empresa}}/tax-periods/2027-03
+GET {{api}}/api/companies/{{company}}/tax-periods/2027-03
 Authorization: Bearer {{token}}
 
 ### 6. Lançamentos gerados automaticamente
-GET {{api}}/api/companies/{{empresa}}/journal-entries?from=2027-03-01&to=2027-03-31
+GET {{api}}/api/companies/{{company}}/journal-entries?from=2027-03-01&to=2027-03-31
 Authorization: Bearer {{token}}
 
 ### 7. Balancete de verificação
-GET {{api}}/api/companies/{{empresa}}/trial-balance?from=2027-03-01&to=2027-03-31
+GET {{api}}/api/companies/{{company}}/trial-balance?from=2027-03-01&to=2027-03-31
 Authorization: Bearer {{token}}
 
 ### 8. Fechar a competência (gera lançamento de compensação)
-POST {{api}}/api/companies/{{empresa}}/tax-periods/2027-03/close
+POST {{api}}/api/companies/{{company}}/tax-periods/2027-03/close
 Authorization: Bearer {{token}}
 
 ### 9. Isolamento: o contador de Curitiba não enxerga a empresa de Tatuí (404)
-# @name loginCuritiba
+# @name curitibaLogin
 POST {{keycloak}}/realms/razao/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
 grant_type=password&client_id=razao-cli&username=contador.curitiba&password=razao
 
-> {% client.global.set("tokenCuritiba", response.body.access_token); %}
+> {% client.global.set("curitibaToken", response.body.access_token); %}
 
 ###
-GET {{api}}/api/companies/{{empresa}}
-Authorization: Bearer {{tokenCuritiba}}
+GET {{api}}/api/companies/{{company}}
+Authorization: Bearer {{curitibaToken}}
 
 ### 10. Logo da empresa (vai pro bucket: MinIO local, Cloudflare R2 em produção)
 # Troque o caminho pelo de uma imagem PNG/JPEG/WebP sua.
-PUT {{api}}/api/companies/{{empresa}}/logo
+PUT {{api}}/api/companies/{{company}}/logo
 Authorization: Bearer {{token}}
-Content-Type: multipart/form-data; boundary=fronteira
+Content-Type: multipart/form-data; boundary=boundary-razao
 
---fronteira
+--boundary-razao
 Content-Disposition: form-data; name="file"; filename="logo.png"
 Content-Type: image/png
 
 < ./logo.png
---fronteira--
+--boundary-razao--
 
 ### 11. URL para exibir o logo (assinada, 10 minutos)
-GET {{api}}/api/companies/{{empresa}}/logo
+GET {{api}}/api/companies/{{company}}/logo
 Authorization: Bearer {{token}}
 
-### 12. Mesmo erro em inglês e espanhol (código CTB-002 em todos)
-POST {{api}}/api/companies/{{empresa}}/journal-entries
+### 12. Mesmo erro em inglês e espanhol (código CTB-002 em todos). Em abril, porque março acabou de ser fechado
+POST {{api}}/api/companies/{{company}}/journal-entries
 Authorization: Bearer {{token}}
 Accept-Language: en
 Content-Type: application/json
 
-{"data":"2027-03-05","historico":"Erro","partidas":[{"conta":"1.1.1.01","tipo":"D","valor":100.00},{"conta":"2.3.1.01","tipo":"C","valor":90.00}]}
+{"postedOn":"2027-04-05","memo":"Erro","lines":[{"account":"1.1.1.01","side":"D","amount":100.00},{"account":"2.3.1.01","side":"C","amount":90.00}]}
 
 ### 13. Catálogo de códigos de erro (público)
 GET {{api}}/api/error-codes
@@ -127,64 +133,110 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "nome": "Venda de mercadoria - Lucro Presumido SP",
-  "padraoDoEscritorio": true,
-  "naturezaOperacao": "Venda de mercadoria",
-  "cfopInterno": "5102",
-  "cfopInterestadual": "6102",
-  "icms": {"cst": "00", "aliquotaInterna": 18, "aliquotaInterestadual": 12},
-  "pis": {"cst": "01", "aliquota": 0.65},
-  "cofins": {"cst": "01", "aliquota": 3.00},
-  "ibsCbs": {"cst": "000", "cClassTrib": "000001"},
-  "informacoesComplementares": "Empresa optante pelo Lucro Presumido"
+  "name": "Venda de mercadoria - Lucro Presumido SP",
+  "officeDefault": true,
+  "operationDescription": "Venda de mercadoria",
+  "inStateOperationCode": "5102",
+  "interstateOperationCode": "6102",
+  "icms": {"taxSituation": "00", "inStateRate": 18, "interstateRate": 12},
+  "pis": {"taxSituation": "01", "rate": 0.65},
+  "cofins": {"taxSituation": "01", "rate": 3.00},
+  "ibsCbs": {"taxSituation": "000", "taxClassification": "000001"},
+  "additionalInformation": "Empresa optante pelo Lucro Presumido"
 }
 
-> {% client.global.set("perfil", response.body.id); %}
+> {% client.global.set("profile", response.body.id); %}
 
-### 15. Dados de emissão da empresa (IE, endereço, série). Sem perfilPadraoId, vale o padrão do escritório.
-PUT {{api}}/api/companies/{{empresa}}/invoice-settings
+### 15. Dados de emissão da empresa (IE, endereço, série). Sem defaultProfileId, vale o padrão do escritório.
+PUT {{api}}/api/companies/{{company}}/invoice-settings
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "inscricaoEstadual": "123456789012",
-  "serie": 1,
-  "ambiente": "HOMOLOGACAO",
-  "endereco": {"logradouro": "Rua XV de Novembro", "numero": "100", "bairro": "Centro", "municipio": "Tatuí", "cep": "18270000"}
+  "stateRegistration": "123456789012",
+  "series": 1,
+  "environment": "TEST",
+  "address": {"street": "Rua XV de Novembro", "number": "100", "district": "Centro", "city": "Tatuí", "postalCode": "18270000"}
 }
 
 ### 16. Prévia: o que seria emitido (CFOP, ICMS, PIS, COFINS, CBS, IBS) sem numerar nem enviar
-POST {{api}}/api/companies/{{empresa}}/invoices/preview
+POST {{api}}/api/companies/{{company}}/invoices/preview
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "destinatario": {
-    "documento": "11.444.777/0001-61",
-    "nome": "Atacado Curitiba Ltda",
-    "endereco": {"logradouro": "Av. Sete de Setembro", "numero": "200", "bairro": "Centro",
-                 "municipioIbge": 4106902, "municipio": "Curitiba", "uf": "PR", "cep": "80010000"}
+  "recipient": {
+    "taxId": "11.444.777/0001-61",
+    "name": "Atacado Curitiba Ltda",
+    "address": {"street": "Av. Sete de Setembro", "number": "200", "district": "Centro",
+                 "cityCode": 4106902, "city": "Curitiba", "state": "PR", "postalCode": "80010000"}
   },
-  "itens": [{"codigo": "ARZ-01", "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "quantidade": 2, "valorUnitario": 600}]
+  "items": [{"code": "ARZ-01", "description": "Arroz tipo 1 5kg", "commodityCode": "10063021", "quantity": 2, "unitPrice": 600}]
 }
 
 ### 17. Emitir NF-e: só destinatário e itens, o resto vem do perfil
-POST {{api}}/api/companies/{{empresa}}/invoices
+POST {{api}}/api/companies/{{company}}/invoices
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "destinatario": {
-    "documento": "11.444.777/0001-61",
-    "nome": "Atacado Curitiba Ltda",
-    "endereco": {"logradouro": "Av. Sete de Setembro", "numero": "200", "bairro": "Centro",
-                 "municipioIbge": 4106902, "municipio": "Curitiba", "uf": "PR", "cep": "80010000"}
+  "recipient": {
+    "taxId": "11.444.777/0001-61",
+    "name": "Atacado Curitiba Ltda",
+    "address": {"street": "Av. Sete de Setembro", "number": "200", "district": "Centro",
+                 "cityCode": 4106902, "city": "Curitiba", "state": "PR", "postalCode": "80010000"}
   },
-  "itens": [{"codigo": "ARZ-01", "descricao": "Arroz tipo 1 5kg", "ncm": "10063021", "quantidade": 2, "valorUnitario": 600}]
+  "items": [{"code": "ARZ-01", "description": "Arroz tipo 1 5kg", "commodityCode": "10063021", "quantity": 2, "unitPrice": 600}]
 }
 
-> {% client.global.set("nota", response.body.id); %}
+> {% client.global.set("invoice", response.body.id); %}
 
 ### 18. XML autorizado (nfeProc: NF-e assinada + protocolo)
-GET {{api}}/api/invoices/{{nota}}/xml
+GET {{api}}/api/invoices/{{invoice}}/xml
+Authorization: Bearer {{token}}
+
+### 19. Serviço do escritório para NFS-e (os códigos vêm de GET /api/service-catalog?search=contabilidade)
+POST {{api}}/api/service-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Escrituração mensal",
+  "serviceListCode": "171901",
+  "serviceCode": "113022100",
+  "operationIndicator": "100301",
+  "taxClassification": "200052",
+  "issRate": 5,
+  "description": "Escrituração contábil do mês"
+}
+
+> {% client.global.set("service", response.body.id); %}
+
+### 20. Dados da empresa para NFS-e. O município vem do cadastro dela
+PUT {{api}}/api/companies/{{company}}/service-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"environment": "TEST", "series": 1}
+
+### 21. Emitir NFS-e com ISS retido
+POST {{api}}/api/companies/{{company}}/service-invoices
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "profileId": "{{service}}",
+  "amount": 2500,
+  "issWithheld": true,
+  "customer": {
+    "taxId": "11.444.777/0001-61",
+    "name": "Atacado Curitiba Ltda",
+    "address": {"street": "Av. Sete de Setembro", "number": "200", "district": "Centro", "cityCode": 4106902, "postalCode": "80010000"}
+  }
+}
+
+> {% client.global.set("serviceInvoice", response.body.id); %}
+
+### 22. PDF da NFS-e (DANFSe)
+GET {{api}}/api/service-invoices/{{serviceInvoice}}/danfse
 Authorization: Bearer {{token}}

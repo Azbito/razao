@@ -3,15 +3,15 @@
 **Status:** aceito
 
 ## Contexto
-O domínio tem quatro áreas com regras próprias: empresas, fiscal (documentos + calculadora),
-contabilidade (partidas dobradas) e apuração (CBS/IBS). Elas precisam de consistência forte
+O domínio tem áreas com regras próprias: empresas, fiscal (documentos + calculadora), emissão de notas,
+contabilidade (partidas dobradas), apuração (CBS/IBS) e a conversa com a Receita. Elas precisam de consistência forte
 em alguns pontos (documento gravado ⇔ evento publicado) e o time é pequeno.
 
 ## Decisão
-Um único deployable, com módulos verificados em teste (`ModularidadeTest`):
+Um único deployable, com módulos verificados em teste (`ModularityTest`):
 - cada módulo expõe só o pacote raiz; `internal` é privado;
-- comunicação entre módulos por eventos de domínio (`DocumentoFiscalRegistrado`, `ApuracaoFechada`)
-  ou por interfaces públicas pequenas (`EmpresaConsulta`);
+- comunicação entre módulos por eventos de domínio (`TaxDocumentRegistered`, `TaxPeriodClosed`)
+  ou por interfaces públicas pequenas (`CompanyDirectory`);
 - dependência cíclica ou acesso a `internal` de outro módulo quebra o build.
 
 ## Consequências

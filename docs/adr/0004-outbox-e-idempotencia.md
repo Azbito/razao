@@ -10,12 +10,12 @@ processo morrer antes de avisar os outros módulos, a contabilidade fica furada.
 - O evento é publicado na mesma transação que grava o documento. O Spring Modulith persiste a
   publicação em `event_publication` (outbox) e só marca como concluída quando o listener termina
   sem erro.
-- Publicações pendentes são reenviadas por `ReenvioDeEventos`.
+- Publicações pendentes são reenviadas por `EventResubmission`.
 - Eventos marcados com `@Externalized` também vão para o Kafka (chave = empresa, para manter a ordem).
-- Todo consumidor é idempotente:
-  - contabilidade: `UNIQUE (escritorio_id, origem, origem_id)` em `lancamento`;
-  - apuração: `INSERT ... ON CONFLICT DO NOTHING` em `apuracao_documento`, mais
-    `SELECT ... FOR UPDATE` na apuração para serializar notas da mesma empresa processadas em paralelo.
+- Todo consumidor é idempotente: na contabilidade, `UNIQUE` na origem do lançamento. A apuração do mês
+  aberto nem precisa: é uma soma direta dos documentos, e só o fechamento guarda uma fotografia.
+- Trabalho que depende de fora (nota sem resposta, extrato da Receita) fica em `scheduled_work`, gravado na
+  mesma transação, com nova tentativa cada vez mais espaçada.
 
 ## Consequências
 - Entrega pelo menos uma vez com efeito exatamente uma vez.
