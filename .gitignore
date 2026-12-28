@@ -13,3 +13,7 @@ target/
 node_modules/
 .next/
 .env.local
+
+# Demonstração: segredos e realm gerados no servidor
+deploy/demo/.env
+deploy/demo/realm.generated.json

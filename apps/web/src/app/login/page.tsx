@@ -82,7 +82,8 @@ const ERRORS: Record<string, string> = {
 /** As contas de exemplo só existem no realm local. O endereço é lido a cada pedido: na imagem pronta, o build não o conhece. */
 async function LocalDemoAccess() {
   await connection();
-  return process.env.AUTH_KEYCLOAK_ISSUER?.startsWith("http://localhost") ? <DemoAccess /> : null;
+  const local = process.env.AUTH_KEYCLOAK_ISSUER?.startsWith("http://localhost");
+  return local || process.env.RAZAO_DEMO_ACCESS === "true" ? <DemoAccess /> : null;
 }
 
 async function SignInForm({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {

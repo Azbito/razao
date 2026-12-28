@@ -1,0 +1,73 @@
+# Demonstração pública num servidor só. Só o Caddy fica exposto (80 e 443). Use pelo up.sh.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?rode pelo deploy/demo/up.sh}
+    volumes:
+      - ./deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      web: { condition: service_healthy }
+
+  postgres:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+
+  kafka:
+    restart: unless-stopped
+    ports: !reset []
+
+  keycloak:
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    ports: !reset []
+    environment:
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: https://auth.${DOMAIN}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB: dev-file
+    volumes: !override
+      - ./deploy/demo/realm.generated.json:/opt/keycloak/data/import/realm-razao.json:ro
+
+  minio:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET:?}
+
+  calculator:
+    restart: unless-stopped
+    ports: !reset []
+
+  razao:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      RAZAO_OIDC_ISSUER: https://auth.${DOMAIN}/realms/razao
+      RAZAO_STORAGE_PUBLIC_ENDPOINT: https://files.${DOMAIN}
+      RAZAO_STORAGE_SECRET_KEY: ${STORAGE_SECRET:?}
+      RAZAO_SECRETS_KEY: ${RAZAO_SECRETS_KEY:?}
+      # Demonstração nunca fala com a SEFAZ nem com a Receita de verdade.
+      RAZAO_NFE_AUTHORIZER: simulated
+      RAZAO_NFSE_AUTHORIZER: simulated
+      RAZAO_TAX_AUTHORITY_MODE: simulated
+
+  web:
+    restart: unless-stopped
+    profiles: !reset []
+    ports: !reset []
+    environment:
+      AUTH_URL: https://${DOMAIN}
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      AUTH_KEYCLOAK_SECRET: ${KEYCLOAK_CLIENT_SECRET:?}
+      AUTH_KEYCLOAK_ISSUER: https://auth.${DOMAIN}/realms/razao
+      RAZAO_DEMO_ACCESS: "true"
+
+volumes:
+  caddydata:

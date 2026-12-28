@@ -1,0 +1,14 @@
+{$DOMAIN} {
+	reverse_proxy web:3000
+}
+
+auth.{$DOMAIN} {
+	# Sem painel do Keycloak na internet, e sem a tela de conta: nela um visitante trocaria a senha da demonstração.
+	@blocked path /admin* /realms/master* /realms/razao/account* /realms/razao/login-actions/required-action*
+	respond @blocked 404
+	reverse_proxy keycloak:8080
+}
+
+files.{$DOMAIN} {
+	reverse_proxy minio:9000
+}
