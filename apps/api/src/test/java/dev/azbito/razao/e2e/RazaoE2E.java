@@ -1,6 +1,6 @@
 package dev.azbito.razao.e2e;
 
-import static dev.azbito.razao.e2e.ClienteApi.cnpjAleatorio;
+import static dev.azbito.razao.e2e.ApiClient.randomTaxId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -16,7 +16,7 @@ import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
-import dev.azbito.razao.e2e.ClienteApi.Resposta;
+import dev.azbito.razao.e2e.ApiClient.Response;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -32,315 +32,385 @@ import tools.jackson.databind.JsonNode;
  * Receita, Keycloak, PostgreSQL e Kafka. Nada é simulado.
  *
  * <pre>
- * docker compose up -d --build --wait
+ * RAZAO_CLOCK_OFFSET=P120D docker compose up -d --build --wait razao
  * ./mvnw -Pe2e verify
  * </pre>
  *
- * Os valores esperados de tributo vêm do exemplo publicado na documentação da própria
- * calculadora (docs/exemplos.md do repositório da Receita), com as mesmas alíquotas de teste
- * (CBS 8,8%, IBS 0,05% + 0,05%) que o sistema usa por padrão para 2027.
+ * O relógio da API vai adiantado porque o teste registra e fecha março de 2027, o primeiro mês com
+ * CBS e IBS cobrados. Alíquotas de 2027: CBS 10,4%, IBS 0,05% do estado e 0,05% do município.
  */
 class RazaoE2E {
 
-    private static final Duration ESPERA = Duration.ofSeconds(30);
-    private static final String COMPETENCIA = "2027-03";
+    private static final Duration WAIT = Duration.ofSeconds(30);
+    private static final String PERIOD = "2027-03";
 
-    private static ClienteApi contadorTatui;
-    private static ClienteApi auditorTatui;
-    private static ClienteApi contadorCuritiba;
+    private static ApiClient accountant;
+    private static ApiClient auditor;
+    private static ApiClient otherAccountant;
 
     @BeforeAll
     static void login() {
-        contadorTatui = ClienteApi.comoUsuario("contador.tatui");
-        auditorTatui = ClienteApi.comoUsuario("auditor.tatui");
-        contadorCuritiba = ClienteApi.comoUsuario("contador.curitiba");
+        accountant = ApiClient.asUser("contador.tatui");
+        auditor = ApiClient.asUser("auditor.tatui");
+        otherAccountant = ApiClient.asUser("contador.curitiba");
+        // Ninguém vê nada até o administrador liberar.
+        var admin = ApiClient.asUser("admin.tatui");
+        release(admin, accountant, "Contador");
+        release(admin, auditor, "Auditor");
+        release(ApiClient.asUser("admin.curitiba"), otherAccountant, "Contador");
+    }
+
+    /** A primeira chamada registra a pessoa; o administrador dá a função em todas as empresas. */
+    private static void release(ApiClient admin, ApiClient person, String role) {
+        String name = person.get("/api/me").json().get("name").asString();
+        String roleId = byName(admin.get("/api/team/roles").json(), role).get("id").asString();
+        String memberId = byName(admin.get("/api/team/members").json(), name).get("id").asString();
+        var saved = admin.put("/api/team/members/" + memberId,
+            "{\"roleId\":\"" + roleId + "\",\"allCompanies\":true,\"taxIdRoots\":[]}");
+        assertThat(saved.status()).as("liberar %s", name).isEqualTo(204);
+    }
+
+    private static JsonNode byName(JsonNode list, String name) {
+        for (JsonNode item : list) {
+            if (name.equals(item.get("name").asString())) {
+                return item;
+            }
+        }
+        throw new AssertionError("não achei " + name + " em " + list);
     }
 
     @Test
     @DisplayName("Venda e compra passam pela calculadora real e viram lançamentos, apuração e eventos no Kafka")
-    void fluxoCompleto() {
-        String empresa = cadastrarEmpresa(contadorTatui);
+    void fullFlow() {
+        String company = createCompany(accountant);
 
         // ---- Venda: arroz da cesta básica (redução de 100%) + curso (educação, redução de 60%)
-        Resposta venda = contadorTatui.post("/api/companies/" + empresa + "/documents", """
-            {"tipo":"SAIDA","modelo":"55","numero":"1001","emitidoEm":"2027-03-10T10:00:00-03:00",
-             "itens":[
-               {"descricao":"Arroz tipo 1","ncm":"10063021","cst":"200","cClassTrib":"200003",
-                "quantidade":20,"unidade":"KG","valor":100.00},
-               {"descricao":"Curso livre","nbs":"122011200","cst":"200","cClassTrib":"200028",
-                "quantidade":1,"unidade":"UN","valor":1200.00}]}
+        Response sale = accountant.post("/api/companies/" + company + "/documents", """
+            {"type":"SALE","model":"55","number":"1001","issuedAt":"2027-03-10T10:00:00-03:00",
+             "items":[
+               {"description":"Arroz tipo 1","commodityCode":"10063021","taxSituation":"200","taxClassification":"200003",
+                "quantity":20,"unit":"KG","amount":100.00},
+               {"description":"Curso livre","serviceCode":"122011200","taxSituation":"200","taxClassification":"200028",
+                "quantity":1,"unit":"UN","amount":1200.00}]}
             """);
-        assertThat(venda.status()).as(venda.corpo().toString()).isEqualTo(201);
+        assertThat(sale.status()).as(sale.body().toString()).isEqualTo(201);
 
-        JsonNode arroz = venda.json().get("itens").get(0);
-        JsonNode curso = venda.json().get("itens").get(1);
-        assertThat(dec(arroz, "cbs")).as("cesta básica: redução de 100%").isZero();
-        // Mesmos números da documentação da Receita: R$ 1.200,00, redução de 60%.
-        assertThat(dec(curso, "aliquotaCbs")).isEqualByComparingTo("3.52");
-        assertThat(dec(curso, "cbs")).isEqualByComparingTo("42.24");
-        assertThat(dec(curso, "ibsUf")).isEqualByComparingTo("0.24");
-        assertThat(dec(curso, "ibsMunicipio")).isEqualByComparingTo("0.24");
-        assertThat(curso.get("memoriaCalculo").asString()).contains("CBS:");
-        assertThat(venda.json().get("calculoSimulado").asBoolean())
+        JsonNode rice = sale.json().get("items").get(0);
+        JsonNode course = sale.json().get("items").get(1);
+        assertThat(dec(rice, "cbs")).as("cesta básica: redução de 100%").isZero();
+        // R$ 1.200,00 com redução de 60%: 10,4% vira 4,16%.
+        assertThat(dec(course, "cbsRate")).isEqualByComparingTo("4.16");
+        assertThat(dec(course, "cbs")).isEqualByComparingTo("49.92");
+        assertThat(dec(course, "ibsState")).isEqualByComparingTo("0.24");
+        assertThat(dec(course, "ibsCity")).isEqualByComparingTo("0.24");
+        assertThat(course.get("calculationNote").asString())
+            .contains("CBS: Operação", "IBS UF: Operação", "IBS Município: Operação").doesNotContain("null");
+        assertThat(sale.json().get("simulatedCalculation").asBoolean())
             .as("alíquotas de 2027 informadas pelo sistema: calculadora marca como simulado").isTrue();
 
-        // ---- Compra: notebook, tributação integral (gera crédito)
-        Resposta compra = contadorTatui.post("/api/companies/" + empresa + "/documents", """
-            {"tipo":"ENTRADA","modelo":"55","numero":"55870","emitidoEm":"2027-03-12T14:30:00-03:00",
-             "itens":[{"descricao":"Notebook","ncm":"84713012","cst":"000","cClassTrib":"000001",
-                       "quantidade":1,"unidade":"UN","valor":3000.00}]}
+        // ---- Compra: notebook, tributação integral. O crédito nasce pendente.
+        Response purchase = accountant.post("/api/companies/" + company + "/documents", """
+            {"type":"PURCHASE","model":"55","number":"55870","issuedAt":"2027-03-12T14:30:00-03:00",
+             "counterparty":{"taxId":"11444777000161","name":"Fornecedor LTDA"},
+             "items":[{"description":"Notebook","commodityCode":"84713012","taxSituation":"000","taxClassification":"000001",
+                       "quantity":1,"unit":"UN","amount":3000.00}]}
             """);
-        assertThat(compra.status()).as(compra.corpo().toString()).isEqualTo(201);
-        assertThat(dec(compra.json(), "cbs")).isEqualByComparingTo("264.00");
-        assertThat(dec(compra.json(), "ibsUf")).isEqualByComparingTo("1.50");
+        assertThat(purchase.status()).as(purchase.body().toString()).isEqualTo(201);
+        assertThat(dec(purchase.json(), "cbs")).isEqualByComparingTo("312.00");
+        assertThat(dec(purchase.json(), "ibsState")).isEqualByComparingTo("1.50");
 
-        // ---- Apuração (assíncrona): crédito da compra maior que o débito da venda
-        await().atMost(ESPERA).untilAsserted(() -> {
-            Resposta apuracao = contadorTatui.get("/api/companies/" + empresa + "/tax-periods/" + COMPETENCIA);
-            assertThat(apuracao.status()).isEqualTo(200);
-            JsonNode a = apuracao.json();
-            assertThat(a.get("quantidadeDocumentos").asInt()).isEqualTo(2);
-            assertThat(dec(a, "debitoCbs")).isEqualByComparingTo("42.24");
-            assertThat(dec(a, "creditoCbs")).isEqualByComparingTo("264.00");
-            assertThat(dec(a, "cbsARecolher")).isZero();
-            assertThat(dec(a, "saldoCredorCbs")).isEqualByComparingTo("221.76");
-        });
+        // ---- Apuração: compra sem confirmação aparece, mas não abate nada
+        JsonNode before = taxPeriod(company);
+        assertThat(before.get("documentCount").asInt()).isEqualTo(2);
+        assertThat(before.get("collected").asBoolean()).as("março de 2027 é o primeiro mês com cobrança").isTrue();
+        assertThat(dec(before, "debitCbs")).isEqualByComparingTo("49.92");
+        assertThat(dec(before, "creditCbs")).isZero();
+        assertThat(dec(before, "pendingCreditCbs")).isEqualByComparingTo("312.00");
+        assertThat(dec(before, "cbsPayable")).isEqualByComparingTo("49.92");
 
-        // ---- Contabilidade (assíncrona): um lançamento por documento, balancete fechando
-        String lancamentos = "/api/companies/" + empresa + "/journal-entries?from=2027-03-01&to=2027-03-31";
-        await().atMost(ESPERA).untilAsserted(() -> assertThat(contadorTatui.get(lancamentos).json().size()).isEqualTo(2));
+        // ---- O contador confirma o crédito, que fica maior que o débito da venda
+        Response confirmation = accountant.post("/api/companies/" + company + "/credit-confirmations", """
+            {"documentIds":["%s"],"period":"%s"}
+            """.formatted(purchase.json().get("id").asString(), PERIOD));
+        assertThat(confirmation.status()).as(confirmation.body().toString()).isEqualTo(200);
+        JsonNode confirmed = taxPeriod(company);
+        assertThat(dec(confirmed, "creditCbs")).isEqualByComparingTo("312.00");
+        assertThat(dec(confirmed, "pendingCreditCbs")).isZero();
+        assertThat(dec(confirmed, "cbsPayable")).isZero();
+        assertThat(dec(confirmed, "cbsCreditBalance")).isEqualByComparingTo("262.08");
 
-        JsonNode balancete = contadorTatui.get("/api/companies/" + empresa + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
-        assertThat(balancete.get("balanceado").asBoolean()).isTrue();
-        assertThat(saldo(balancete, "1.1.4.01")).as("CBS a recuperar").isEqualByComparingTo("264.00");
-        assertThat(saldo(balancete, "2.1.3.01")).as("CBS a recolher").isEqualByComparingTo("42.24");
+        // ---- Contabilidade (assíncrona): venda, compra e confirmação do crédito, com o balancete fechando
+        String entries = "/api/companies/" + company + "/journal-entries?from=2027-03-01&to=2027-03-31";
+        await().atMost(WAIT).untilAsserted(() -> assertThat(total(entries)).isEqualTo(3));
+
+        JsonNode trialBalance = accountant.get("/api/companies/" + company + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
+        assertThat(trialBalance.get("balanced").asBoolean()).isTrue();
+        assertThat(balance(trialBalance, "1.1.4.01")).as("CBS a recuperar").isEqualByComparingTo("312.00");
+        assertThat(balance(trialBalance, "2.1.3.01")).as("CBS a recolher").isEqualByComparingTo("49.92");
 
         // ---- Fechamento: compensa o débito com o crédito (lançamento de apuração)
-        Resposta fechamento = contadorTatui.post("/api/companies/" + empresa + "/tax-periods/" + COMPETENCIA + "/close");
-        assertThat(fechamento.status()).as(fechamento.corpo().toString()).isEqualTo(200);
-        assertThat(fechamento.json().get("status").asString()).isEqualTo("FECHADA");
-        await().atMost(ESPERA).untilAsserted(() -> assertThat(contadorTatui.get(lancamentos).json().size()).isEqualTo(3));
+        Response closing = accountant.post("/api/companies/" + company + "/tax-periods/" + PERIOD + "/close");
+        assertThat(closing.status()).as(closing.body().toString()).isEqualTo(200);
+        assertThat(closing.json().get("status").asString()).isEqualTo("CLOSED");
+        await().atMost(WAIT).untilAsserted(() -> assertThat(total(entries)).isEqualTo(4));
 
-        JsonNode depois = contadorTatui.get("/api/companies/" + empresa + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
-        assertThat(saldo(depois, "2.1.3.01")).as("CBS a recolher zerada pela compensação").isZero();
-        assertThat(saldo(depois, "1.1.4.01")).as("crédito que sobra para abril").isEqualByComparingTo("221.76");
+        JsonNode after = accountant.get("/api/companies/" + company + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
+        assertThat(balance(after, "2.1.3.01")).as("CBS a recolher zerada pela compensação").isZero();
+        assertThat(balance(after, "1.1.4.01")).as("crédito que sobra para abril").isEqualByComparingTo("262.08");
 
         // ---- Eventos externalizados para o Kafka, com a empresa como chave
-        assertThat(lerTopico("razao.fiscal.documento-registrado", empresa, 2)).hasSize(2);
-        assertThat(lerTopico("razao.apuracao.fechada", empresa, 1)).hasSize(1);
+        assertThat(readTopic("razao.fiscal.document-registered", company, 2)).hasSize(2);
+        assertThat(readTopic("razao.tax-period.closed", company, 1)).hasSize(1);
     }
 
     @Test
     @DisplayName("Erro de classificação vindo da calculadora volta como 422 com a mensagem da Receita")
-    void calculadoraRejeitaNcmNaoVinculada() {
-        String empresa = cadastrarEmpresa(contadorTatui);
+    void calculatorRejectsUnlinkedCommodityCode() {
+        String company = createCompany(accountant);
 
-        Resposta r = contadorTatui.post("/api/companies/" + empresa + "/documents", """
-            {"tipo":"SAIDA","modelo":"55","numero":"2","emitidoEm":"2027-03-10T10:00:00-03:00",
-             "itens":[{"descricao":"Carne","ncm":"02013000","cst":"200","cClassTrib":"200035",
-                       "quantidade":1,"unidade":"KG","valor":80.00}]}
+        Response r = accountant.post("/api/companies/" + company + "/documents", """
+            {"type":"SALE","model":"55","number":"2","issuedAt":"2027-03-10T10:00:00-03:00",
+             "items":[{"description":"Carne","commodityCode":"02013000","taxSituation":"200","taxClassification":"200035",
+                       "quantity":1,"unit":"KG","amount":80.00}]}
             """);
 
         assertThat(r.status()).isEqualTo(422);
         assertThat(r.json().get("code").asString()).isEqualTo("FIS-002");
         assertThat(r.json().get("detail").asString()).contains("02013000");
-        assertThat(contadorTatui.get("/api/companies/" + empresa + "/documents?period=" + COMPETENCIA).json().size())
+        assertThat(accountant.get("/api/companies/" + company + "/documents?period=" + PERIOD).json().get("total").asInt())
             .as("documento rejeitado não é gravado").isZero();
     }
 
     @Test
     @DisplayName("Mesma NF-e não entra duas vezes na mesma empresa")
-    void documentoDuplicado() {
-        String empresa = cadastrarEmpresa(contadorTatui);
-        String chave = ClienteApi.chaveAleatoria();
-        String nota = """
-            {"tipo":"ENTRADA","modelo":"55","chaveAcesso":"%s","numero":"7","emitidoEm":"2027-03-05T09:00:00-03:00",
-             "itens":[{"descricao":"Notebook","ncm":"84713012","cst":"000","cClassTrib":"000001",
-                       "quantidade":1,"unidade":"UN","valor":100.00}]}
-            """.formatted(chave);
+    void duplicateDocument() {
+        String company = createCompany(accountant);
+        String key = ApiClient.randomKey("2703", 7);
+        String invoice = """
+            {"type":"PURCHASE","model":"55","accessKey":"%s","number":"7","issuedAt":"2027-03-05T09:00:00-03:00",
+             "items":[{"description":"Notebook","commodityCode":"84713012","taxSituation":"000","taxClassification":"000001",
+                       "quantity":1,"unit":"UN","amount":100.00}]}
+            """.formatted(key);
 
-        assertThat(contadorTatui.post("/api/companies/" + empresa + "/documents", nota).status()).isEqualTo(201);
-        assertThat(contadorTatui.post("/api/companies/" + empresa + "/documents", nota).status()).isIn(409, 422);
+        assertThat(accountant.post("/api/companies/" + company + "/documents", invoice).status()).isEqualTo(201);
+        assertThat(accountant.post("/api/companies/" + company + "/documents", invoice).status()).isIn(409, 422);
     }
 
     @Test
     @DisplayName("Segurança: sem token, papel errado e outro escritório")
-    void seguranca() {
-        String empresa = cadastrarEmpresa(contadorTatui);
+    void security() {
+        String company = createCompany(accountant);
 
-        Resposta semToken = ClienteApi.anonimo().get("/api/companies");
-        assertThat(semToken.status()).as("sem token").isEqualTo(401);
-        assertThat(semToken.json().get("code").asString()).isEqualTo("AUT-001");
-        assertThat(auditorTatui.get("/api/companies/" + empresa).status()).as("auditor lê").isEqualTo(200);
-        Resposta auditorEscrevendo = auditorTatui.post("/api/companies", novaEmpresa(cnpjAleatorio()));
-        assertThat(auditorEscrevendo.status()).as("auditor não escreve").isEqualTo(403);
-        assertThat(auditorEscrevendo.json().get("code").asString()).isEqualTo("AUT-002");
-        Resposta outroEscritorio = contadorCuritiba.emIdioma("en").get("/api/companies/" + empresa);
-        assertThat(outroEscritorio.status()).as("outro escritório não enxerga (RLS)").isEqualTo(404);
-        assertThat(outroEscritorio.json().get("code").asString()).isEqualTo("EMP-001");
-        assertThat(outroEscritorio.json().get("detail").asString()).isEqualTo("Company " + empresa + " not found.");
-        assertThat(contadorCuritiba.get("/api/companies").json().findValues("id").stream().map(JsonNode::asString))
-            .doesNotContain(empresa);
+        Response withoutToken = ApiClient.anonymous().get("/api/companies");
+        assertThat(withoutToken.status()).as("sem token").isEqualTo(401);
+        assertThat(withoutToken.json().get("code").asString()).isEqualTo("AUT-001");
+        assertThat(auditor.get("/api/companies/" + company).status()).as("auditor lê").isEqualTo(200);
+        Response auditorWriting = auditor.post("/api/companies", newCompany(randomTaxId()));
+        assertThat(auditorWriting.status()).as("auditor não escreve").isEqualTo(403);
+        assertThat(auditorWriting.json().get("code").asString()).isEqualTo("AUT-002");
+        Response otherTenant = otherAccountant.inLanguage("en").get("/api/companies/" + company);
+        assertThat(otherTenant.status()).as("outro escritório não enxerga (RLS)").isEqualTo(404);
+        assertThat(otherTenant.json().get("code").asString()).isEqualTo("EMP-001");
+        assertThat(otherTenant.json().get("detail").asString()).isEqualTo("Company " + company + " not found.");
+        assertThat(otherAccountant.get("/api/companies").json().findValues("id").stream().map(JsonNode::asString))
+            .doesNotContain(company);
+    }
+
+    @Test
+    @DisplayName("NCM que não existe volta com a explicação da Receita")
+    void unknownCode() {
+        String company = createCompany(accountant);
+
+        Response r = accountant.post("/api/companies/" + company + "/documents", """
+            {"type":"PURCHASE","model":"55","number":"1","issuedAt":"2027-03-10T10:00:00-03:00",
+             "counterparty":{"taxId":"11444777000161"},
+             "items":[{"description":"Item","commodityCode":"00000000","taxSituation":"000","taxClassification":"000001",
+                       "quantity":1,"unit":"UN","amount":10.00}]}
+            """);
+
+        assertThat(r.status()).isEqualTo(422);
+        assertThat(r.json().get("detail").asString()).contains("00000000", "não encontrada").doesNotContain("HTTP 404");
     }
 
     @Test
     @DisplayName("Lançamento manual desbalanceado é recusado e estorno inverte o original")
-    void lancamentoManualEEstorno() {
-        String empresa = cadastrarEmpresa(contadorTatui);
-        String url = "/api/companies/" + empresa + "/journal-entries";
+    void manualEntryAndReversal() {
+        String company = createCompany(accountant);
+        String url = "/api/companies/" + company + "/journal-entries";
 
-        Resposta errado = contadorTatui.post(url, """
-            {"data":"2027-03-02","historico":"Integralização","partidas":[
-              {"conta":"1.1.1.02","tipo":"D","valor":10000.00},
-              {"conta":"2.3.1.01","tipo":"C","valor":9000.00}]}
+        Response wrong = accountant.post(url, """
+            {"postedOn":"2027-03-02","memo":"Integralização","lines":[
+              {"account":"1.1.1.02","side":"D","amount":10000.00},
+              {"account":"2.3.1.01","side":"C","amount":9000.00}]}
             """);
-        assertThat(errado.status()).isEqualTo(422);
+        assertThat(wrong.status()).isEqualTo(422);
 
-        Resposta certo = contadorTatui.post(url, """
-            {"data":"2027-03-02","historico":"Integralização de capital","partidas":[
-              {"conta":"1.1.1.02","tipo":"D","valor":10000.00},
-              {"conta":"2.3.1.01","tipo":"C","valor":10000.00}]}
+        Response right = accountant.post(url, """
+            {"postedOn":"2027-03-02","memo":"Integralização de capital","lines":[
+              {"account":"1.1.1.02","side":"D","amount":10000.00},
+              {"account":"2.3.1.01","side":"C","amount":10000.00}]}
             """);
-        assertThat(certo.status()).as(certo.corpo().toString()).isEqualTo(201);
+        assertThat(right.status()).as(right.body().toString()).isEqualTo(201);
 
-        String id = certo.json().get("id").asString();
-        Resposta estorno = contadorTatui.post("/api/journal-entries/" + id + "/reversal",
-            "{\"data\":\"2027-03-03\",\"motivo\":\"valor errado\"}");
-        assertThat(estorno.status()).isEqualTo(201);
-        assertThat(estorno.json().get("origem").asString()).isEqualTo("ESTORNO");
+        String id = right.json().get("id").asString();
+        Response reversal = accountant.post("/api/journal-entries/" + id + "/reversal",
+            "{\"postedOn\":\"2027-03-03\",\"reason\":\"valor errado\"}");
+        assertThat(reversal.status()).isEqualTo(201);
+        assertThat(reversal.json().get("origin").asString()).isEqualTo("REVERSAL");
+        assertThat(reversal.json().get("memo").asString())
+            .isEqualTo("Estorno de Integralização de capital (02/03/2027): valor errado");
 
-        assertThat(contadorTatui.post("/api/journal-entries/" + id + "/reversal",
-            "{\"data\":\"2027-03-03\",\"motivo\":\"de novo\"}").status()).as("só um estorno por lançamento").isEqualTo(422);
+        assertThat(accountant.post("/api/journal-entries/" + id + "/reversal",
+            "{\"postedOn\":\"2027-03-03\",\"reason\":\"de novo\"}").status()).as("só um estorno por lançamento").isEqualTo(422);
 
-        JsonNode balancete = contadorTatui.get("/api/companies/" + empresa + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
-        assertThat(saldo(balancete, "1.1.1.02")).as("bancos zerado após estorno").isZero();
+        JsonNode trialBalance = accountant.get("/api/companies/" + company + "/trial-balance?from=2027-03-01&to=2027-03-31").json();
+        assertThat(balance(trialBalance, "1.1.1.02")).as("bancos zerado após estorno").isZero();
     }
 
     @Test
     @DisplayName("Logo da empresa vai pro bucket (R2/MinIO) e volta por URL assinada")
-    void logoDaEmpresa() throws IOException {
-        String empresa = cadastrarEmpresa(contadorTatui);
-        String url = "/api/companies/" + empresa + "/logo";
+    void companyLogo() throws IOException {
+        String company = createCompany(accountant);
+        String url = "/api/companies/" + company + "/logo";
         var out = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB), "png", out);
         byte[] png = out.toByteArray();
 
-        Resposta envio = contadorTatui.putArquivo(url, "file", "logo.png", "image/png", png);
-        assertThat(envio.status()).as(envio.corpo().toString()).isEqualTo(200);
-        String urlAssinada = envio.json().get("url").asString();
-        assertThat(ClienteApi.baixar(urlAssinada).body()).as("download direto do bucket").isEqualTo(png);
+        Response sending = accountant.putFile(url, "file", "logo.png", "image/png", png);
+        assertThat(sending.status()).as(sending.body().toString()).isEqualTo(200);
+        String presignedUrl = sending.json().get("url").asString();
+        assertThat(ApiClient.download(presignedUrl).body()).as("download direto do bucket").isEqualTo(png);
 
-        assertThat(auditorTatui.get(url).status()).as("auditor vê o logo").isEqualTo(200);
-        assertThat(auditorTatui.putArquivo(url, "file", "logo.png", "image/png", png).status())
+        assertThat(auditor.get(url).status()).as("auditor vê o logo").isEqualTo(200);
+        assertThat(auditor.putFile(url, "file", "logo.png", "image/png", png).status())
             .as("auditor não troca o logo").isEqualTo(403);
-        assertThat(contadorCuritiba.get(url).status()).as("outro escritório").isEqualTo(404);
-        assertThat(contadorTatui.putArquivo(url, "file", "logo.png", "image/png", "<svg/>".getBytes()).status())
+        assertThat(otherAccountant.get(url).status()).as("outro escritório").isEqualTo(404);
+        assertThat(accountant.putFile(url, "file", "logo.png", "image/png", "<svg/>".getBytes()).status())
             .as("conteúdo que não é imagem").isEqualTo(422);
 
-        assertThat(contadorTatui.delete(url).status()).isEqualTo(204);
-        assertThat(contadorTatui.get(url).status()).isEqualTo(404);
-        assertThat(ClienteApi.baixar(urlAssinada).statusCode()).as("objeto apagado do bucket").isEqualTo(404);
+        assertThat(accountant.delete(url).status()).isEqualTo(204);
+        assertThat(accountant.get(url).status()).isEqualTo(404);
+        assertThat(ApiClient.download(presignedUrl).statusCode()).as("objeto apagado do bucket").isEqualTo(404);
     }
 
     @Test
     @DisplayName("Emissão de NF-e: perfil do escritório, calculadora real, XML assinado e válido no XSD, lançamento contábil")
-    void emissaoDeNfe() {
-        String empresa = cadastrarEmpresa(contadorTatui);
-        String sufixo = UUID.randomUUID().toString().substring(0, 8);
+    void issuesInvoice() {
+        String company = createCompany(accountant);
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
 
-        Resposta perfil = contadorTatui.post("/api/invoice-profiles", """
-            {"nome":"Venda Lucro Presumido %s","naturezaOperacao":"Venda de mercadoria",
-             "cfopInterno":"5102","cfopInterestadual":"6102",
-             "icms":{"cst":"00","aliquotaInterna":18,"aliquotaInterestadual":12},
-             "pis":{"cst":"01","aliquota":0.65},"cofins":{"cst":"01","aliquota":3.00},
-             "informacoesComplementares":"Teste E2E"}
-            """.formatted(sufixo));
-        assertThat(perfil.status()).as(perfil.corpo().toString()).isEqualTo(201);
+        Response profile = accountant.post("/api/invoice-profiles", """
+            {"name":"Venda Lucro Presumido %s","operationDescription":"Venda de mercadoria",
+             "inStateOperationCode":"5102","interstateOperationCode":"6102",
+             "icms":{"taxSituation":"00","inStateRate":18,"interstateRate":12},
+             "pis":{"taxSituation":"01","rate":0.65},"cofins":{"taxSituation":"01","rate":3.00},
+             "additionalInformation":"Teste E2E"}
+            """.formatted(suffix));
+        assertThat(profile.status()).as(profile.body().toString()).isEqualTo(201);
 
-        Resposta config = contadorTatui.put("/api/companies/" + empresa + "/invoice-settings", """
-            {"perfilPadraoId":"%s","inscricaoEstadual":"123456789012","serie":1,
-             "endereco":{"logradouro":"Rua XV de Novembro","numero":"100","bairro":"Centro","municipio":"Tatuí","cep":"18270000"}}
-            """.formatted(perfil.json().get("id").asString()));
-        assertThat(config.status()).as(config.corpo().toString()).isEqualTo(200);
+        Response config = accountant.put("/api/companies/" + company + "/invoice-settings", """
+            {"defaultProfileId":"%s","stateRegistration":"123456789012","series":1,"environment":"PRODUCTION",
+             "address":{"street":"Rua XV de Novembro","number":"100","district":"Centro","city":"Tatuí","postalCode":"18270000"}}
+            """.formatted(profile.json().get("id").asString()));
+        assertThat(config.status()).as(config.body().toString()).isEqualTo(200);
 
         // O contador só informa destinatário e itens.
-        Resposta nota = contadorTatui.post("/api/companies/" + empresa + "/invoices", """
-            {"destinatario":{"documento":"11.444.777/0001-61","nome":"Atacado Curitiba LTDA",
-               "endereco":{"logradouro":"Av. Sete de Setembro","numero":"200","bairro":"Centro",
-                           "municipioIbge":4106902,"municipio":"Curitiba","uf":"PR","cep":"80010000"}},
-             "itens":[{"codigo":"ARZ-01","descricao":"Arroz tipo 1 5kg","ncm":"10063021","quantidade":2,"valorUnitario":600}]}
+        Response invoice = accountant.post("/api/companies/" + company + "/invoices", """
+            {"recipient":{"taxId":"11.444.777/0001-61","name":"Atacado Curitiba LTDA",
+               "address":{"street":"Av. Sete de Setembro","number":"200","district":"Centro",
+                           "cityCode":4106902,"city":"Curitiba","state":"PR","postalCode":"80010000"}},
+             "items":[{"code":"ARZ-01","description":"Arroz tipo 1 5kg","commodityCode":"10063021","quantity":2,"unitPrice":600}]}
             """);
-        assertThat(nota.status()).as(nota.corpo().toString()).isEqualTo(201);
-        assertThat(nota.json().get("status").asString()).isEqualTo("AUTORIZADA");
-        assertThat(nota.json().get("numero").asInt()).isEqualTo(1);
-        assertThat(dec(nota.json(), "valorTotal")).isEqualByComparingTo("1200.00");
+        assertThat(invoice.status()).as(invoice.body().toString()).isEqualTo(201);
+        assertThat(invoice.json().get("status").asString()).isEqualTo("AUTHORIZED");
+        assertThat(invoice.json().get("number").asInt()).isEqualTo(1);
+        // Com a cobrança valendo, CBS e IBS somam ao preço em vez de ficar dentro dele.
+        assertThat(dec(invoice.json(), "totalAmount"))
+            .isEqualByComparingTo(new BigDecimal("1200.00").add(dec(invoice.json(), "cbs")).add(dec(invoice.json(), "ibs")));
 
-        String xml = contadorTatui.getTexto("/api/invoices/" + nota.json().get("id").asString() + "/xml");
-        assertThat(xml).contains("<cStat>100</cStat>", "<CFOP>6102</CFOP>", "<pICMS>12.00</pICMS>",
-            "<vCBS>" + dec(nota.json(), "cbs").setScale(2) + "</vCBS>", "<infCpl>Teste E2E</infCpl>");
-        assertThat(new dev.azbito.razao.emissao.internal.nfe.ValidadorSchema().validarNfeProc(xml)).isEmpty();
+        String xml = accountant.getText("/api/invoices/" + invoice.json().get("id").asString() + "/xml");
+        assertThat(xml).contains("<cStat>100</cStat>", "<pICMS>12.00</pICMS>",
+            // Cliente do Paraná sem inscrição estadual: CFOP de venda a não contribuinte, e a diferença
+            // até os 19,5% de lá também é paga pelo vendedor.
+            "<CFOP>6108</CFOP>",
+            "<pICMSUFDest>19.50</pICMSUFDest>", "<vICMSUFDest>90.00</vICMSUFDest>",
+            "<vCBS>" + dec(invoice.json(), "cbs").setScale(2) + "</vCBS>", "<infCpl>Teste E2E</infCpl>");
+        assertThat(new dev.azbito.razao.invoicing.internal.nfe.SchemaValidator().validateAuthorized(xml)).isEmpty();
 
-        // A nota emitida entra no fiscal como saída e vira lançamento.
-        Resposta documento = contadorTatui.get("/api/documents/" + nota.json().get("documentoFiscalId").asString());
-        assertThat(documento.json().get("tipo").asString()).isEqualTo("SAIDA");
-        String competencia = nota.json().get("competencia").asString();
-        var mes = java.time.YearMonth.parse(competencia);
-        await().atMost(ESPERA).untilAsserted(() -> assertThat(contadorTatui.get("/api/companies/" + empresa
-                + "/journal-entries?from=" + mes.atDay(1) + "&to=" + mes.atEndOfMonth()).json().size())
+        // Em produção (aqui, com a SEFAZ simulada) a nota entra no fiscal como saída e vira lançamento.
+        Response document = accountant.get("/api/documents/" + invoice.json().get("taxDocumentId").asString());
+        assertThat(document.json().get("type").asString()).isEqualTo("SALE");
+        String period = invoice.json().get("period").asString();
+        var month = java.time.YearMonth.parse(period);
+        await().atMost(WAIT).untilAsserted(() -> assertThat(total("/api/companies/" + company
+                + "/journal-entries?from=" + month.atDay(1) + "&to=" + month.atEndOfMonth()))
             .isEqualTo(1));
 
         // Auditor consulta, mas não emite.
-        assertThat(auditorTatui.get("/api/companies/" + empresa + "/invoices?period=" + competencia).json().size())
+        assertThat(auditor.get("/api/companies/" + company + "/invoices?period=" + period).json().get("total").asInt())
             .isEqualTo(1);
-        assertThat(auditorTatui.post("/api/companies/" + empresa + "/invoices", "{}").status()).isEqualTo(403);
+        assertThat(auditor.post("/api/companies/" + company + "/invoices", "{}").status()).isEqualTo(403);
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private static String cadastrarEmpresa(ClienteApi cliente) {
-        Resposta r = cliente.post("/api/companies", novaEmpresa(cnpjAleatorio()));
-        assertThat(r.status()).as(r.corpo().toString()).isEqualTo(201);
+    private static JsonNode taxPeriod(String company) {
+        Response r = accountant.get("/api/companies/" + company + "/tax-periods/" + PERIOD);
+        assertThat(r.status()).as(r.body().toString()).isEqualTo(200);
+        return r.json();
+    }
+
+    /** Quantos registros a lista paginada tem ao todo. */
+    private static int total(String url) {
+        Response r = accountant.get(url);
+        assertThat(r.status()).as(r.body().toString()).isEqualTo(200);
+        return r.json().get("total").asInt();
+    }
+
+    private static String createCompany(ApiClient client) {
+        Response r = client.post("/api/companies", newCompany(randomTaxId()));
+        assertThat(r.status()).as(r.body().toString()).isEqualTo(201);
         return r.json().get("id").asString();
     }
 
-    private static String novaEmpresa(String cnpj) {
+    private static String newCompany(String taxId) {
         return """
-            {"cnpj":"%s","razaoSocial":"Empresa E2E %s","uf":"SP","municipioIbge":3554003,"regime":"REGULAR"}
-            """.formatted(cnpj, UUID.randomUUID().toString().substring(0, 8));
+            {"taxId":"%s","legalName":"Empresa E2E %s","state":"SP","cityCode":3554003,"regime":"REGULAR"}
+            """.formatted(taxId, UUID.randomUUID().toString().substring(0, 8));
     }
 
-    private static BigDecimal dec(JsonNode node, String campo) {
-        return node.get(campo).decimalValue();
+    private static BigDecimal dec(JsonNode node, String field) {
+        return node.get(field).decimalValue();
     }
 
-    private static BigDecimal saldo(JsonNode balancete, String conta) {
-        for (JsonNode linha : balancete.get("contas")) {
-            if (conta.equals(linha.get("conta").asString())) {
-                return linha.get("saldoFinal").decimalValue();
+    private static BigDecimal balance(JsonNode trialBalance, String account) {
+        for (JsonNode line : trialBalance.get("accounts")) {
+            if (account.equals(line.get("account").asString())) {
+                return line.get("closingBalance").decimalValue();
             }
         }
         return BigDecimal.ZERO;
     }
 
-    private static List<String> lerTopico(String topico, String chave, int esperado) {
+    private static List<String> readTopic(String topic, String key, int expected) {
         var props = Map.<String, Object>of(
-            ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, ClienteApi.KAFKA,
+            ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, ApiClient.KAFKA,
             ConsumerConfig.GROUP_ID_CONFIG, "e2e-" + UUID.randomUUID(),
             ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
             ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
             ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-        var valores = new ArrayList<String>();
+        var amounts = new ArrayList<String>();
         try (var consumer = new KafkaConsumer<String, String>(props)) {
-            consumer.subscribe(List.of(topico));
-            await().atMost(ESPERA).until(() -> {
+            consumer.subscribe(List.of(topic));
+            await().atMost(WAIT).until(() -> {
                 consumer.poll(Duration.ofMillis(500)).forEach(r -> {
-                    if (chave.equals(r.key())) {
-                        valores.add(r.value());
+                    if (key.equals(r.key())) {
+                        amounts.add(r.value());
                     }
                 });
-                return valores.size() >= esperado;
+                return amounts.size() >= expected;
             });
         }
-        return valores;
+        return amounts;
     }
 }
