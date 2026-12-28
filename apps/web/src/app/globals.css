@@ -1,14 +1,115 @@
 @import "tailwindcss";
 
+/* Sem escolha salva não há data-theme: vale o tema do sistema operacional. */
+@custom-variant theme-system (:root:not([data-theme]) &);
+@custom-variant theme-light (:root[data-theme="light"] &);
+@custom-variant theme-dark (:root[data-theme="dark"] &);
+
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  /* Cada cor é um papel com dois valores: light-dark(claro, escuro). Quem escolhe é o color-scheme do :root. */
+
+  /* Superfícies, do fundo para a frente. */
+  --color-canvas: light-dark(oklch(0.95 0.005 120), oklch(0.155 0.012 255));
+  --color-frame: light-dark(oklch(0.972 0.004 120), oklch(0.185 0.013 255));
+  --color-surface: light-dark(oklch(0.997 0.001 120), oklch(0.225 0.014 255));
+  --color-raised: light-dark(oklch(0.945 0.006 120), oklch(0.27 0.015 255));
+  --color-raised-strong: light-dark(oklch(0.915 0.008 120), oklch(0.3 0.015 255));
+  --color-well: light-dark(oklch(0.972 0.004 120), oklch(0.155 0.012 255 / 0.6));
+  --color-field: light-dark(oklch(0.997 0.001 120), oklch(0.185 0.013 255));
+
+  --color-line: light-dark(oklch(0.22 0.014 255 / 0.12), oklch(1 0 0 / 0.09));
+  --color-line-strong: light-dark(oklch(0.22 0.014 255 / 0.48), oklch(1 0 0 / 0.34));
+
+  --color-ink: light-dark(oklch(0.22 0.014 255), oklch(0.96 0.005 255));
+  --color-muted: light-dark(oklch(0.45 0.014 255), oklch(0.76 0.012 255));
+  --color-faint: light-dark(oklch(0.52 0.014 255), oklch(0.66 0.014 255));
+
+  /* Ação e estado ativo. O preenchimento é o mesmo lima nos dois temas; como texto, no claro ele escurece. */
+  --color-accent: oklch(0.89 0.21 128);
+  --color-accent-strong: oklch(0.83 0.22 130);
+  --color-on-accent: oklch(0.155 0.012 255);
+  --color-link: light-dark(oklch(0.44 0.13 135), oklch(0.89 0.21 128));
+  --color-focus: light-dark(oklch(0.22 0.014 255), oklch(0.89 0.21 128));
+
+  /* Painel de contraste do login: o oposto do tema da página. */
+  --color-contrast: light-dark(oklch(0.225 0.014 255), oklch(0.965 0.004 120));
+  --color-contrast-chip: light-dark(oklch(0.3 0.015 255), oklch(0.92 0.006 120));
+  --color-contrast-ink: light-dark(oklch(0.96 0.005 255), oklch(0.22 0.014 255));
+  --color-contrast-muted: light-dark(oklch(0.76 0.012 255), oklch(0.45 0.014 255));
+  --color-contrast-focus: light-dark(oklch(0.89 0.21 128), oklch(0.22 0.014 255));
+  --color-contrast-danger: light-dark(oklch(0.88 0.07 25), oklch(0.38 0.14 25));
+  --color-contrast-danger-soft: light-dark(oklch(0.32 0.08 25), oklch(0.94 0.05 25));
+
+  /* Situações: texto e fundo suave. */
+  --color-positive: light-dark(oklch(0.42 0.1 160), oklch(0.85 0.12 160));
+  --color-positive-soft: light-dark(oklch(0.92 0.065 160), oklch(0.31 0.05 160));
+  --color-warning: light-dark(oklch(0.45 0.1 70), oklch(0.86 0.12 80));
+  --color-warning-soft: light-dark(oklch(0.92 0.08 85), oklch(0.32 0.05 75));
+  --color-danger: light-dark(oklch(0.48 0.17 27), oklch(0.8 0.12 25));
+  --color-danger-soft: light-dark(oklch(0.92 0.045 25), oklch(0.31 0.07 25));
+  --color-info: light-dark(oklch(0.43 0.1 245), oklch(0.84 0.08 240));
+  --color-info-soft: light-dark(oklch(0.92 0.045 240), oklch(0.31 0.05 245));
+
+  --radius-field: 0.75rem;
+  --radius-notice: 1rem;
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
+  --radius-frame: 2.25rem;
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+@layer base {
+  :root {
+    color-scheme: light dark;
+    background: var(--color-canvas);
+    caret-color: var(--color-focus);
+    scrollbar-color: var(--color-line-strong) var(--color-canvas);
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .contrast-panel {
+    caret-color: var(--color-contrast-focus);
+  }
+
+  .contrast-panel :focus-visible {
+    outline-color: var(--color-contrast-focus);
+  }
 }
 
-.numero {
+.tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Parte de um estado já legível: o conteúdo nunca some, só assenta. */
+@keyframes settle {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+    filter: blur(1.5px);
+  }
 }

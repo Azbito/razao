@@ -7,6 +7,8 @@
     "build": "pnpm --filter web build",
     "lint": "pnpm --filter web lint",
     "typecheck": "pnpm --filter web typecheck",
+    "test": "pnpm --filter web test",
+    "e2e": "pnpm --filter web e2e",
     "api:gen": "pnpm --filter web api:gen"
   },
   "packageManager": "pnpm@10.28.0",

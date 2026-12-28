@@ -1,43 +1,71 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { api, ErroApi, dados } from "@/lib/api/client";
-import { usuarioAtual } from "@/lib/sessao";
-import { Carregando } from "@/components/ui";
-import { FormularioConfiguracao } from "./formulario-configuracao";
+import { api, load, loadOrNull } from "@/lib/api/client";
+import { getCompany, getLogoUrl } from "@/lib/company";
+import { currentUser } from "@/lib/session";
+import { Loading, SectionTitle } from "@/components/ui";
+import { CompanyCertificate } from "./company-certificate";
+import { CompanyLogo } from "./company-logo";
+import { SefazStatus } from "./sefaz-status";
+import { ServiceSettingsForm } from "./service-settings-form";
+import { SettingsForm } from "./settings-form";
 
-export const metadata: Metadata = { title: "Configuração de emissão" };
+export const metadata: Metadata = { title: "Emissão" };
 
-export default function ConfiguracaoEmissao(props: PageProps<"/empresas/[id]/emissao">) {
+export default function Issuing(props: PageProps<"/empresas/[id]/emissao">) {
   return (
-    <div className="space-y-4">
-      <p className="max-w-2xl text-sm text-stone-600">
-        O que é da empresa e não muda de nota para nota. As regras tributárias (CFOP, ICMS, PIS, COFINS, IBS/CBS) ficam no perfil de emissão, que vale para várias empresas.
+    <div className="space-y-6">
+      <p className="max-w-[75ch] text-sm text-muted">
+        O que é da empresa e não muda de nota para nota. Os impostos da mercadoria ficam no perfil de emissão e os do serviço, no cadastro de serviços: os dois valem para
+        várias empresas.
       </p>
-      <Suspense fallback={<Carregando linhas={6} />}>
-        <Conteudo {...props} />
+      <Suspense fallback={<Loading rows={6} />}>
+        <Content {...props} />
       </Suspense>
     </div>
   );
 }
 
-async function Conteudo({ params }: PageProps<"/empresas/[id]/emissao">) {
-  const [{ id }, usuario, cliente] = await Promise.all([params, usuarioAtual(), api()]);
-  const [atual, perfis] = await Promise.all([
-    cliente
-      .GET("/api/companies/{companyId}/invoice-settings", { params: { path: { companyId: id } } })
-      .then(dados)
-      .catch((e) => {
-        if (e instanceof ErroApi && e.codigo === "EMI-010") return null;
-        throw e;
-      }),
-    cliente.GET("/api/invoice-profiles").then(dados),
+async function Content({ params }: PageProps<"/empresas/[id]/emissao">) {
+  const [{ id }, user, client] = await Promise.all([params, currentUser(), api()]);
+  const path = { params: { path: { companyId: id } } };
+  const invoicing = user?.reads("INVOICING") ?? false;
+  const [company, settings, serviceSettings, certificate, profiles, logoUrl] = await Promise.all([
+    getCompany(id),
+    invoicing ? client.GET("/api/companies/{companyId}/invoice-settings", path).then((result) => loadOrNull(result, "EMI-010")) : null,
+    invoicing ? client.GET("/api/companies/{companyId}/service-settings", path).then((result) => loadOrNull(result, "NFS-003")) : null,
+    client.GET("/api/companies/{companyId}/certificate", path).then((result) => loadOrNull(result, "EMI-022")),
+    invoicing ? client.GET("/api/invoice-profiles").then(load) : [],
+    getLogoUrl(id),
   ]);
+  const readOnly = !user?.writes("INVOICING");
   return (
-    <FormularioConfiguracao
-      empresaId={id}
-      atual={atual}
-      perfis={perfis.map((p) => ({ id: p.id!, nome: p.nome, padrao: !!p.padraoDoEscritorio }))}
-      somenteLeitura={!usuario?.podeEscrever}
-    />
+    <div className="space-y-12">
+      <CompanyCertificate companyId={id} certificate={certificate} readOnly={!user?.writes("CREDENTIALS")} />
+      <CompanyLogo companyId={id} url={logoUrl} readOnly={!user?.writes("COMPANIES")} />
+      {invoicing && (
+        <>
+          <section id="nfe" className="space-y-6">
+            <SectionTitle subtitle="Venda de mercadoria, autorizada pela SEFAZ do estado.">NF-e</SectionTitle>
+            {settings && (
+              <Suspense fallback={<Loading rows={1} />}>
+                <SefazStatus companyId={id} />
+              </Suspense>
+            )}
+            <SettingsForm
+              companyId={id}
+              current={settings}
+              profiles={profiles.map(({ id: profileId, name, officeDefault }) => ({ id: profileId, name, officeDefault: officeDefault ?? false }))}
+              simplified={company.regime === "SIMPLIFIED"}
+              readOnly={readOnly}
+            />
+            </section>
+          <section id="nfse" className="scroll-mt-6 space-y-6">
+            <SectionTitle subtitle="Serviço prestado, pelo emissor nacional. Vale para município que aderiu a ele; nome e endereço da empresa saem do CNPJ.">NFS-e</SectionTitle>
+            <ServiceSettingsForm companyId={id} current={serviceSettings} simplified={company.regime === "SIMPLIFIED"} readOnly={readOnly} />
+          </section>
+        </>
+      )}
+    </div>
   );
 }

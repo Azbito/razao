@@ -3,37 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "@/components/ui";
+import type { Area } from "@/lib/permissions";
+import { companyTabs } from "./company-tabs";
 
-const abas = [
-  { caminho: "notas", rotulo: "Notas fiscais" },
-  { caminho: "emissao", rotulo: "Configuração de emissão" },
-  { caminho: "documentos", rotulo: "Documentos" },
-  { caminho: "lancamentos", rotulo: "Lançamentos" },
-  { caminho: "balancete", rotulo: "Balancete" },
-  { caminho: "apuracao", rotulo: "Apuração" },
-];
-
-export function Abas({ empresaId }: { empresaId: string }) {
-  const caminho = usePathname();
+export function CompanyTabs({ companyId, simplified, areas }: { companyId: string; simplified: boolean; areas: Area[] }) {
+  const pathname = usePathname();
+  const regime = simplified ? "SIMPLIFIED" : "REGULAR";
   return (
-    <nav className="-mb-px flex gap-5 overflow-x-auto border-b border-stone-200 text-sm">
-      {abas.map((aba) => {
-        const href = `/empresas/${empresaId}/${aba.caminho}`;
-        const ativa = caminho.startsWith(href);
-        return (
-          <Link
-            key={aba.caminho}
-            href={href}
-            aria-current={ativa ? "page" : undefined}
-            className={cx(
-              "whitespace-nowrap border-b-2 pb-2.5 transition-colors",
-              ativa ? "border-emerald-700 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-800",
-            )}
-          >
-            {aba.rotulo}
-          </Link>
-        );
-      })}
+    <nav aria-label="Empresa" className="-mb-px flex gap-5 overflow-x-auto border-b border-line text-sm">
+      {companyTabs(regime, areas)
+        .map((tab) => {
+          const href = `/empresas/${companyId}/${tab.path}`;
+          const active = pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link
+              key={tab.path}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cx(
+                "border-b-2 pb-2.5 whitespace-nowrap transition-colors",
+                active ? "border-link font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+              )}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
     </nav>
   );
 }

@@ -1,0 +1,1158 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T23:28:22Z",
+  "title": "Design System: Razão",
+  "extensions": {
+    "colorMeta": {
+      "canvas-light": {
+        "role": "neutral",
+        "displayName": "Fundo (claro)",
+        "canonical": "oklch(0.95 0.005 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Fundo (escuro)",
+        "canonical": "oklch(0.155 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "frame-light": {
+        "role": "neutral",
+        "displayName": "Moldura (claro)",
+        "canonical": "oklch(0.972 0.004 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "frame-dark": {
+        "role": "neutral",
+        "displayName": "Moldura (escuro)",
+        "canonical": "oklch(0.185 0.013 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Painel (claro)",
+        "canonical": "oklch(0.997 0.001 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Painel (escuro)",
+        "canonical": "oklch(0.225 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "raised-light": {
+        "role": "neutral",
+        "displayName": "Elevado (claro)",
+        "canonical": "oklch(0.945 0.006 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Elevado (escuro)",
+        "canonical": "oklch(0.27 0.015 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "raised-strong-light": {
+        "role": "neutral",
+        "displayName": "Elevado, hover (claro)",
+        "canonical": "oklch(0.915 0.008 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "raised-strong-dark": {
+        "role": "neutral",
+        "displayName": "Elevado, hover (escuro)",
+        "canonical": "oklch(0.3 0.015 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "well-light": {
+        "role": "neutral",
+        "displayName": "Recuo (claro)",
+        "canonical": "oklch(0.972 0.004 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "well-dark": {
+        "role": "neutral",
+        "displayName": "Recuo (escuro)",
+        "canonical": "oklch(0.155 0.012 255 / 0.6)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "field-light": {
+        "role": "neutral",
+        "displayName": "Campo (claro)",
+        "canonical": "oklch(0.997 0.001 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "field-dark": {
+        "role": "neutral",
+        "displayName": "Campo (escuro)",
+        "canonical": "oklch(0.185 0.013 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Divisória (claro)",
+        "canonical": "oklch(0.22 0.014 255 / 0.12)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Divisória (escuro)",
+        "canonical": "oklch(1 0 0 / 0.09)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "line-strong-light": {
+        "role": "neutral",
+        "displayName": "Borda de campo (claro)",
+        "canonical": "oklch(0.22 0.014 255 / 0.48)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Borda de campo (escuro)",
+        "canonical": "oklch(1 0 0 / 0.34)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Texto (claro)",
+        "canonical": "oklch(0.22 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Texto (escuro)",
+        "canonical": "oklch(0.96 0.005 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Texto de apoio (claro)",
+        "canonical": "oklch(0.45 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Texto de apoio (escuro)",
+        "canonical": "oklch(0.76 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "faint-light": {
+        "role": "neutral",
+        "displayName": "Texto de exemplo (claro)",
+        "canonical": "oklch(0.52 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "faint-dark": {
+        "role": "neutral",
+        "displayName": "Texto de exemplo (escuro)",
+        "canonical": "oklch(0.66 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Verde-Lima",
+        "canonical": "oklch(0.89 0.21 128)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 128)",
+          "oklch(0.26 0.070 128)",
+          "oklch(0.37 0.100 128)",
+          "oklch(0.48 0.130 128)",
+          "oklch(0.60 0.160 128)",
+          "oklch(0.72 0.190 128)",
+          "oklch(0.84 0.200 128)",
+          "oklch(0.95 0.090 128)"
+        ]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "Lima Forte",
+        "canonical": "oklch(0.83 0.22 130)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 130)",
+          "oklch(0.26 0.070 130)",
+          "oklch(0.37 0.100 130)",
+          "oklch(0.48 0.130 130)",
+          "oklch(0.60 0.160 130)",
+          "oklch(0.72 0.190 130)",
+          "oklch(0.84 0.200 130)",
+          "oklch(0.95 0.090 130)"
+        ]
+      },
+      "on-accent": {
+        "role": "neutral",
+        "displayName": "Texto sobre lima",
+        "canonical": "oklch(0.155 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "link-light": {
+        "role": "secondary",
+        "displayName": "Ação em texto (claro)",
+        "canonical": "oklch(0.44 0.13 135)",
+        "tonalRamp": [
+          "oklch(0.15 0.039 135)",
+          "oklch(0.26 0.065 135)",
+          "oklch(0.37 0.098 135)",
+          "oklch(0.48 0.13 135)",
+          "oklch(0.6 0.13 135)",
+          "oklch(0.72 0.13 135)",
+          "oklch(0.84 0.104 135)",
+          "oklch(0.95 0.052 135)"
+        ]
+      },
+      "link-dark": {
+        "role": "secondary",
+        "displayName": "Ação em texto (escuro)",
+        "canonical": "oklch(0.89 0.21 128)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 128)",
+          "oklch(0.26 0.070 128)",
+          "oklch(0.37 0.100 128)",
+          "oklch(0.48 0.130 128)",
+          "oklch(0.60 0.160 128)",
+          "oklch(0.72 0.190 128)",
+          "oklch(0.84 0.200 128)",
+          "oklch(0.95 0.090 128)"
+        ]
+      },
+      "focus-light": {
+        "role": "secondary",
+        "displayName": "Foco (claro)",
+        "canonical": "oklch(0.22 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "focus-dark": {
+        "role": "secondary",
+        "displayName": "Foco (escuro)",
+        "canonical": "oklch(0.89 0.21 128)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 128)",
+          "oklch(0.26 0.070 128)",
+          "oklch(0.37 0.100 128)",
+          "oklch(0.48 0.130 128)",
+          "oklch(0.60 0.160 128)",
+          "oklch(0.72 0.190 128)",
+          "oklch(0.84 0.200 128)",
+          "oklch(0.95 0.090 128)"
+        ]
+      },
+      "contrast-light": {
+        "role": "neutral",
+        "displayName": "Painel de contraste (claro)",
+        "canonical": "oklch(0.225 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-dark": {
+        "role": "neutral",
+        "displayName": "Painel de contraste (escuro)",
+        "canonical": "oklch(0.965 0.004 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "contrast-chip-light": {
+        "role": "neutral",
+        "displayName": "Chip no contraste (claro)",
+        "canonical": "oklch(0.3 0.015 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-chip-dark": {
+        "role": "neutral",
+        "displayName": "Chip no contraste (escuro)",
+        "canonical": "oklch(0.92 0.006 120)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 120)",
+          "oklch(0.26 0.005 120)",
+          "oklch(0.37 0.006 120)",
+          "oklch(0.48 0.006 120)",
+          "oklch(0.60 0.006 120)",
+          "oklch(0.72 0.006 120)",
+          "oklch(0.84 0.006 120)",
+          "oklch(0.95 0.004 120)"
+        ]
+      },
+      "contrast-ink-light": {
+        "role": "neutral",
+        "displayName": "Texto no contraste (claro)",
+        "canonical": "oklch(0.96 0.005 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-ink-dark": {
+        "role": "neutral",
+        "displayName": "Texto no contraste (escuro)",
+        "canonical": "oklch(0.22 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-muted-light": {
+        "role": "neutral",
+        "displayName": "Apoio no contraste (claro)",
+        "canonical": "oklch(0.76 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-muted-dark": {
+        "role": "neutral",
+        "displayName": "Apoio no contraste (escuro)",
+        "canonical": "oklch(0.45 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-focus-light": {
+        "role": "neutral",
+        "displayName": "Foco no contraste (claro)",
+        "canonical": "oklch(0.89 0.21 128)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 128)",
+          "oklch(0.26 0.070 128)",
+          "oklch(0.37 0.100 128)",
+          "oklch(0.48 0.130 128)",
+          "oklch(0.60 0.160 128)",
+          "oklch(0.72 0.190 128)",
+          "oklch(0.84 0.200 128)",
+          "oklch(0.95 0.090 128)"
+        ]
+      },
+      "contrast-focus-dark": {
+        "role": "neutral",
+        "displayName": "Foco no contraste (escuro)",
+        "canonical": "oklch(0.22 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 255)",
+          "oklch(0.26 0.014 255)",
+          "oklch(0.37 0.016 255)",
+          "oklch(0.48 0.016 255)",
+          "oklch(0.60 0.015 255)",
+          "oklch(0.72 0.012 255)",
+          "oklch(0.84 0.008 255)",
+          "oklch(0.95 0.004 255)"
+        ]
+      },
+      "contrast-danger-light": {
+        "role": "secondary",
+        "displayName": "Erro no contraste (claro)",
+        "canonical": "oklch(0.88 0.07 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.021 25)",
+          "oklch(0.26 0.035 25)",
+          "oklch(0.37 0.053 25)",
+          "oklch(0.48 0.07 25)",
+          "oklch(0.6 0.07 25)",
+          "oklch(0.72 0.07 25)",
+          "oklch(0.84 0.056 25)",
+          "oklch(0.95 0.028 25)"
+        ]
+      },
+      "contrast-danger-dark": {
+        "role": "secondary",
+        "displayName": "Erro no contraste (escuro)",
+        "canonical": "oklch(0.38 0.14 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.042 25)",
+          "oklch(0.26 0.07 25)",
+          "oklch(0.37 0.105 25)",
+          "oklch(0.48 0.14 25)",
+          "oklch(0.6 0.14 25)",
+          "oklch(0.72 0.14 25)",
+          "oklch(0.84 0.112 25)",
+          "oklch(0.95 0.056 25)"
+        ]
+      },
+      "contrast-danger-soft-light": {
+        "role": "secondary",
+        "displayName": "Fundo de erro no contraste (claro)",
+        "canonical": "oklch(0.32 0.08 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.024 25)",
+          "oklch(0.26 0.04 25)",
+          "oklch(0.37 0.06 25)",
+          "oklch(0.48 0.08 25)",
+          "oklch(0.6 0.08 25)",
+          "oklch(0.72 0.08 25)",
+          "oklch(0.84 0.064 25)",
+          "oklch(0.95 0.032 25)"
+        ]
+      },
+      "contrast-danger-soft-dark": {
+        "role": "secondary",
+        "displayName": "Fundo de erro no contraste (escuro)",
+        "canonical": "oklch(0.94 0.05 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 25)",
+          "oklch(0.26 0.025 25)",
+          "oklch(0.37 0.038 25)",
+          "oklch(0.48 0.05 25)",
+          "oklch(0.6 0.05 25)",
+          "oklch(0.72 0.05 25)",
+          "oklch(0.84 0.04 25)",
+          "oklch(0.95 0.02 25)"
+        ]
+      },
+      "positive-light": {
+        "role": "secondary",
+        "displayName": "Positivo (claro)",
+        "canonical": "oklch(0.42 0.1 160)",
+        "tonalRamp": [
+          "oklch(0.15 0.03 160)",
+          "oklch(0.26 0.05 160)",
+          "oklch(0.37 0.075 160)",
+          "oklch(0.48 0.1 160)",
+          "oklch(0.6 0.1 160)",
+          "oklch(0.72 0.1 160)",
+          "oklch(0.84 0.08 160)",
+          "oklch(0.95 0.04 160)"
+        ]
+      },
+      "positive-dark": {
+        "role": "secondary",
+        "displayName": "Positivo (escuro)",
+        "canonical": "oklch(0.85 0.12 160)",
+        "tonalRamp": [
+          "oklch(0.15 0.036 160)",
+          "oklch(0.26 0.06 160)",
+          "oklch(0.37 0.09 160)",
+          "oklch(0.48 0.12 160)",
+          "oklch(0.6 0.12 160)",
+          "oklch(0.72 0.12 160)",
+          "oklch(0.84 0.096 160)",
+          "oklch(0.95 0.048 160)"
+        ]
+      },
+      "positive-soft-light": {
+        "role": "secondary",
+        "displayName": "Positivo, fundo (claro)",
+        "canonical": "oklch(0.92 0.065 160)",
+        "tonalRamp": [
+          "oklch(0.15 0.019 160)",
+          "oklch(0.26 0.033 160)",
+          "oklch(0.37 0.049 160)",
+          "oklch(0.48 0.065 160)",
+          "oklch(0.6 0.065 160)",
+          "oklch(0.72 0.065 160)",
+          "oklch(0.84 0.052 160)",
+          "oklch(0.95 0.026 160)"
+        ]
+      },
+      "positive-soft-dark": {
+        "role": "secondary",
+        "displayName": "Positivo, fundo (escuro)",
+        "canonical": "oklch(0.31 0.05 160)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 160)",
+          "oklch(0.26 0.025 160)",
+          "oklch(0.37 0.038 160)",
+          "oklch(0.48 0.05 160)",
+          "oklch(0.6 0.05 160)",
+          "oklch(0.72 0.05 160)",
+          "oklch(0.84 0.04 160)",
+          "oklch(0.95 0.02 160)"
+        ]
+      },
+      "warning-light": {
+        "role": "secondary",
+        "displayName": "Atenção (claro)",
+        "canonical": "oklch(0.45 0.1 70)",
+        "tonalRamp": [
+          "oklch(0.15 0.03 70)",
+          "oklch(0.26 0.05 70)",
+          "oklch(0.37 0.075 70)",
+          "oklch(0.48 0.1 70)",
+          "oklch(0.6 0.1 70)",
+          "oklch(0.72 0.1 70)",
+          "oklch(0.84 0.08 70)",
+          "oklch(0.95 0.04 70)"
+        ]
+      },
+      "warning-dark": {
+        "role": "secondary",
+        "displayName": "Atenção (escuro)",
+        "canonical": "oklch(0.86 0.12 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.036 80)",
+          "oklch(0.26 0.06 80)",
+          "oklch(0.37 0.09 80)",
+          "oklch(0.48 0.12 80)",
+          "oklch(0.6 0.12 80)",
+          "oklch(0.72 0.12 80)",
+          "oklch(0.84 0.096 80)",
+          "oklch(0.95 0.048 80)"
+        ]
+      },
+      "warning-soft-light": {
+        "role": "secondary",
+        "displayName": "Atenção, fundo (claro)",
+        "canonical": "oklch(0.92 0.08 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.024 85)",
+          "oklch(0.26 0.04 85)",
+          "oklch(0.37 0.06 85)",
+          "oklch(0.48 0.08 85)",
+          "oklch(0.6 0.08 85)",
+          "oklch(0.72 0.08 85)",
+          "oklch(0.84 0.064 85)",
+          "oklch(0.95 0.032 85)"
+        ]
+      },
+      "warning-soft-dark": {
+        "role": "secondary",
+        "displayName": "Atenção, fundo (escuro)",
+        "canonical": "oklch(0.32 0.05 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 75)",
+          "oklch(0.26 0.025 75)",
+          "oklch(0.37 0.038 75)",
+          "oklch(0.48 0.05 75)",
+          "oklch(0.6 0.05 75)",
+          "oklch(0.72 0.05 75)",
+          "oklch(0.84 0.04 75)",
+          "oklch(0.95 0.02 75)"
+        ]
+      },
+      "danger-light": {
+        "role": "secondary",
+        "displayName": "Erro (claro)",
+        "canonical": "oklch(0.48 0.17 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.040 27)",
+          "oklch(0.26 0.070 27)",
+          "oklch(0.37 0.100 27)",
+          "oklch(0.48 0.130 27)",
+          "oklch(0.60 0.160 27)",
+          "oklch(0.72 0.190 27)",
+          "oklch(0.84 0.200 27)",
+          "oklch(0.95 0.090 27)"
+        ]
+      },
+      "danger-dark": {
+        "role": "secondary",
+        "displayName": "Erro (escuro)",
+        "canonical": "oklch(0.8 0.12 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.036 25)",
+          "oklch(0.26 0.06 25)",
+          "oklch(0.37 0.09 25)",
+          "oklch(0.48 0.12 25)",
+          "oklch(0.6 0.12 25)",
+          "oklch(0.72 0.12 25)",
+          "oklch(0.84 0.096 25)",
+          "oklch(0.95 0.048 25)"
+        ]
+      },
+      "danger-soft-light": {
+        "role": "secondary",
+        "displayName": "Erro, fundo (claro)",
+        "canonical": "oklch(0.92 0.045 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 25)",
+          "oklch(0.26 0.022 25)",
+          "oklch(0.37 0.034 25)",
+          "oklch(0.48 0.045 25)",
+          "oklch(0.6 0.045 25)",
+          "oklch(0.72 0.045 25)",
+          "oklch(0.84 0.036 25)",
+          "oklch(0.95 0.018 25)"
+        ]
+      },
+      "danger-soft-dark": {
+        "role": "secondary",
+        "displayName": "Erro, fundo (escuro)",
+        "canonical": "oklch(0.31 0.07 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.021 25)",
+          "oklch(0.26 0.035 25)",
+          "oklch(0.37 0.053 25)",
+          "oklch(0.48 0.07 25)",
+          "oklch(0.6 0.07 25)",
+          "oklch(0.72 0.07 25)",
+          "oklch(0.84 0.056 25)",
+          "oklch(0.95 0.028 25)"
+        ]
+      },
+      "info-light": {
+        "role": "secondary",
+        "displayName": "Informação (claro)",
+        "canonical": "oklch(0.43 0.1 245)",
+        "tonalRamp": [
+          "oklch(0.15 0.03 245)",
+          "oklch(0.26 0.05 245)",
+          "oklch(0.37 0.075 245)",
+          "oklch(0.48 0.1 245)",
+          "oklch(0.6 0.1 245)",
+          "oklch(0.72 0.1 245)",
+          "oklch(0.84 0.08 245)",
+          "oklch(0.95 0.04 245)"
+        ]
+      },
+      "info-dark": {
+        "role": "secondary",
+        "displayName": "Informação (escuro)",
+        "canonical": "oklch(0.84 0.08 240)",
+        "tonalRamp": [
+          "oklch(0.15 0.024 240)",
+          "oklch(0.26 0.04 240)",
+          "oklch(0.37 0.06 240)",
+          "oklch(0.48 0.08 240)",
+          "oklch(0.6 0.08 240)",
+          "oklch(0.72 0.08 240)",
+          "oklch(0.84 0.064 240)",
+          "oklch(0.95 0.032 240)"
+        ]
+      },
+      "info-soft-light": {
+        "role": "secondary",
+        "displayName": "Informação, fundo (claro)",
+        "canonical": "oklch(0.92 0.045 240)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 240)",
+          "oklch(0.26 0.022 240)",
+          "oklch(0.37 0.034 240)",
+          "oklch(0.48 0.045 240)",
+          "oklch(0.6 0.045 240)",
+          "oklch(0.72 0.045 240)",
+          "oklch(0.84 0.036 240)",
+          "oklch(0.95 0.018 240)"
+        ]
+      },
+      "info-soft-dark": {
+        "role": "secondary",
+        "displayName": "Informação, fundo (escuro)",
+        "canonical": "oklch(0.31 0.05 245)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 245)",
+          "oklch(0.26 0.025 245)",
+          "oklch(0.37 0.038 245)",
+          "oklch(0.48 0.05 245)",
+          "oklch(0.6 0.05 245)",
+          "oklch(0.72 0.05 245)",
+          "oklch(0.84 0.04 245)",
+          "oklch(0.95 0.02 245)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "A frase do que o produto faz; uma por tela. 2.25rem abaixo de 640px."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Valor em destaque, com R$ pequeno à parte (1.125rem, 400, texto secundário, alinhado ao topo)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de painel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Nome Razão ao lado da marca."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Parágrafo de apoio, até 52ch."
+      },
+      "body-sm": {
+        "displayName": "Body pequeno",
+        "purpose": "Linhas de detalhamento, valores de estágio, apoio de painel."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulo acima de número, nome de estágio, título de grupo pequeno; caixa normal."
+      },
+      "button": {
+        "displayName": "Botão",
+        "purpose": "Texto do botão primário."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lime-halo",
+        "value": "0 14px 30px -12px oklch(0.89 0.21 128 / 0.55)",
+        "purpose": "Somente no bloco de estágio ativo, junto com translateY(-10px)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva de todas as transições e entradas."
+      },
+      {
+        "name": "color-duration",
+        "value": "200ms",
+        "purpose": "Mudanças de cor e borda (hover de botão e pílula)."
+      },
+      {
+        "name": "motion-duration",
+        "value": "260ms",
+        "purpose": "Erguer de bloco e deslize da seta do botão."
+      },
+      {
+        "name": "settle",
+        "value": "320ms; from { opacity: 0.4; transform: translateY(3px); filter: blur(1.5px) }",
+        "purpose": "Conteúdo que troca (numeral, detalhamento) parte de um estado legível e assenta. Desligado com movimento reduzido."
+      },
+      {
+        "name": "first-advance",
+        "value": "1100ms, uma vez",
+        "purpose": "O fluxo da nota avança sozinho uma única vez no carregamento, se o usuário ainda não interagiu e não pediu movimento reduzido."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--color-focus); outline-offset: 3px",
+      "contrast": "outline-color: var(--color-contrast-focus) dentro de .contrast-panel",
+      "scope": ":root"
+    },
+    "scope": {
+      "themes": [
+        "claro",
+        "escuro"
+      ],
+      "default": "o do sistema operacional",
+      "applies": "App inteiro. Cada papel de cor é light-dark(claro, escuro) em src/app/globals.css; :root[data-theme] fixa a escolha do usuário.",
+      "status": "Aplicado no login e no painel, nos dois temas."
+    }
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "botao-primario",
+      "description": "A ação principal do login, largura total do painel, com a seta num círculo escuro. No painel de trabalho é uma pílula compacta com as mesmas cores.",
+      "html": "<button class=\"ds-btn-primario\" type=\"button\">Entrar com Keycloak<span class=\"ds-btn-primario-icone\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></span></button>",
+      "css": ".ds-btn-primario { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); display: flex; width: 100%; min-width: 320px; align-items: center; justify-content: space-between; gap: 16px; border: 0; border-radius: 9999px; background: var(--color-accent); color: var(--color-on-accent); padding: 8px 8px 8px 24px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background-color 200ms; } .ds-btn-primario:hover { background: var(--color-accent-strong); } .ds-btn-primario:focus-visible { outline: 2px solid var(--color-contrast-ink); outline-offset: 3px; } .ds-btn-primario-icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: var(--color-on-accent); color: var(--color-accent); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primario:hover .ds-btn-primario-icone { transform: translate(2px, -2px); }"
+    },
+    {
+      "name": "Pílula de cópia",
+      "kind": "chip",
+      "description": "Ação compacta sobre o painel de contraste que copia um valor; mostra prefixo opcional e ícone de copiar.",
+      "html": "<div class=\"ds-pilula-fundo\"><button class=\"ds-pilula\" type=\"button\"><span class=\"ds-pilula-prefixo\">senha</span><span class=\"ds-pilula-valor\">razao</span><span class=\"ds-pilula-icone\"><svg viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></span></button></div>",
+      "css": ".ds-pilula-fundo { background: var(--color-contrast); padding: 16px; border-radius: 28px; } .ds-pilula { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 8px; border: 1px solid color-mix(in oklab, var(--color-contrast-ink) 15%, transparent); border-radius: 9999px; background: transparent; color: var(--color-contrast-ink); padding: 6px 6px 6px 14px; font-size: 0.875rem; cursor: pointer; transition: border-color 200ms; } .ds-pilula:hover { border-color: color-mix(in oklab, var(--color-contrast-ink) 40%, transparent); } .ds-pilula:focus-visible { outline: 2px solid var(--color-contrast-ink); outline-offset: 3px; } .ds-pilula-prefixo { color: var(--color-contrast-muted); } .ds-pilula-valor { font-weight: 500; } .ds-pilula-icone { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 9999px; background: var(--color-contrast-chip); color: var(--color-contrast-muted); transition: color 200ms; } .ds-pilula:hover .ds-pilula-icone { color: var(--color-contrast-ink); }"
+    },
+    {
+      "name": "Painel de entrada",
+      "kind": "card",
+      "refersTo": "painel-contraste",
+      "description": "Painel de contraste do login: claro no tema escuro, escuro no tema claro. Carrega a ação de entrar.",
+      "html": "<section class=\"ds-painel-entrada\"><h2>Entrar no escritório</h2><p>Use a conta do seu escritório. A senha é digitada no Keycloak; esta página nunca a vê.</p></section>",
+      "css": ".ds-painel-entrada { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); max-width: 420px; background: var(--color-contrast); color: var(--color-contrast-ink); border-radius: 28px; padding: 32px; } .ds-painel-entrada h2 { margin: 0; font-size: 1.75rem; line-height: 1.25; font-weight: 400; letter-spacing: -0.025em; } .ds-painel-entrada p { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.625; color: var(--color-contrast-muted); }"
+    },
+    {
+      "name": "Painel",
+      "kind": "card",
+      "refersTo": "painel",
+      "description": "Painel de conteúdo sobre a moldura, com divisória translúcida e recuo de detalhamento.",
+      "html": "<div class=\"ds-moldura\"><section class=\"ds-painel-grafite\"><h3>Exemplo da documentação da calculadora</h3><div class=\"ds-poco\"><p>Curso livre vendido pela empresa</p></div></section></div>",
+      "css": ".ds-moldura { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); background: var(--color-frame); border: 1px solid var(--color-line); border-radius: 36px; padding: 24px; } .ds-painel-grafite { background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); border-radius: 28px; padding: 28px; } .ds-painel-grafite h3 { margin: 0; font-size: 0.875rem; font-weight: 400; color: var(--color-muted); } .ds-poco { margin-top: 20px; border-radius: 20px; background: var(--color-well); padding: 20px; } .ds-poco p { margin: 0; font-size: 0.875rem; font-weight: 500; }"
+    },
+    {
+      "name": "Numeral com R$",
+      "kind": "custom",
+      "refersTo": "numeral",
+      "description": "Valor em destaque: numeral leve grande com R$ pequeno e apagado.",
+      "html": "<div class=\"ds-numeral-fundo\"><span class=\"ds-numeral-rotulo\">CBS calculada</span><span class=\"ds-numeral\"><span class=\"ds-numeral-moeda\">R$</span>42,24</span></div>",
+      "css": ".ds-numeral-fundo { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); background: var(--color-surface); color: var(--color-ink); padding: 28px; border-radius: 28px; } .ds-numeral-rotulo { display: block; font-size: 0.75rem; color: var(--color-muted); } .ds-numeral { display: block; margin-top: 4px; font-size: 2.75rem; line-height: 1; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; animation: ds-surgir 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-numeral-moeda { margin-right: 6px; vertical-align: top; font-size: 1.125rem; font-weight: 400; color: var(--color-muted); letter-spacing: 0; } @keyframes ds-surgir { from { opacity: 0.4; transform: translateY(3px); filter: blur(1.5px); } } @media (prefers-reduced-motion: reduce) { .ds-numeral { animation: none; } }"
+    },
+    {
+      "name": "Bloco de estágio",
+      "kind": "custom",
+      "refersTo": "estagio-ativo",
+      "description": "Abas do fluxo da nota: blocos em raised; o ativo vira lima e se ergue com halo.",
+      "html": "<div class=\"ds-estagios\" role=\"tablist\"><button class=\"ds-estagio\" role=\"tab\" aria-selected=\"true\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"m9 15 2 2 4-4\"/></svg><span><span class=\"ds-estagio-rotulo\">Nota de saída</span><span class=\"ds-estagio-valor\">R$ 1.200,00</span></span></button><button class=\"ds-estagio\" role=\"tab\" aria-selected=\"false\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/><path d=\"M8 6h8M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01M8 10h.01M12 10h.01M16 10h.01\"/></svg><span><span class=\"ds-estagio-rotulo\">Calculadora da Receita</span><span class=\"ds-estagio-valor\">CBS R$ 42,24</span></span></button></div>",
+      "css": ".ds-estagios { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); display: grid; grid-template-columns: repeat(2, 180px); align-items: end; gap: 10px; background: var(--color-surface); padding: 28px 28px 20px; border-radius: 28px; } .ds-estagio { display: flex; min-height: 112px; flex-direction: column; justify-content: space-between; border: 0; border-radius: 20px; padding: 14px; text-align: left; font: inherit; background: var(--color-raised); color: var(--color-ink); cursor: pointer; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), background-color 260ms cubic-bezier(0.16, 1, 0.3, 1), color 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-estagio svg { opacity: 0.8; } .ds-estagio:hover { transform: translateY(-4px); background: var(--color-raised-strong); } .ds-estagio[aria-selected=\"true\"] { transform: translateY(-10px); background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 14px 30px -12px oklch(0.89 0.21 128 / 0.55); } .ds-estagio:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; } .ds-estagio-rotulo { display: block; font-size: 0.75rem; color: var(--color-muted); } .ds-estagio[aria-selected=\"true\"] .ds-estagio-rotulo { color: inherit; font-weight: 500; } .ds-estagio-valor { display: block; margin-top: 2px; font-size: 0.875rem; font-weight: 600; } @media (prefers-reduced-motion: reduce) { .ds-estagio { transition: none; } }"
+    },
+    {
+      "name": "Lista de detalhamento",
+      "kind": "custom",
+      "refersTo": "body-sm",
+      "description": "Rótulo à esquerda em texto de apoio, valor tabular à direita, linhas separadas por divisória.",
+      "html": "<dl class=\"ds-detalhe\"><div><dt>CBS · 3,52% efetiva</dt><dd>R$ 42,24</dd></div><div><dt>IBS estadual · 0,02%</dt><dd>R$ 0,24</dd></div><div><dt>IBS municipal · 0,02%</dt><dd>R$ 0,24</dd></div></dl>",
+      "css": ".ds-detalhe { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); margin: 0; min-width: 360px; background: var(--color-well); color: var(--color-ink); border-radius: 20px; padding: 12px 20px; font-size: 0.875rem; } .ds-detalhe div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; } .ds-detalhe div + div { border-top: 1px solid var(--color-line); } .ds-detalhe dt { color: var(--color-muted); } .ds-detalhe dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Cabeçalho da moldura",
+      "kind": "nav",
+      "refersTo": "title",
+      "description": "Marca (razonete) e nome à esquerda; descrição curta e seletor de tema à direita.",
+      "html": "<header class=\"ds-cabecalho\"><span class=\"ds-cabecalho-marca\"><svg viewBox=\"0 0 40 40\" width=\"36\" height=\"36\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"20\" r=\"20\" fill=\"var(--color-accent)\"/><path d=\"M10.5 14h19\" stroke=\"var(--color-on-accent)\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M20 14v14\" stroke=\"var(--color-on-accent)\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M13 19.5h4M23 23.5h4\" stroke=\"var(--color-on-accent)\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\"0.55\"/></svg><span>Razão</span></span><span class=\"ds-cabecalho-desc\">Contabilidade para escritórios</span></header>",
+      "css": ".ds-cabecalho { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); display: flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--color-frame); color: var(--color-ink); padding: 28px 32px; border-radius: 36px 36px 0 0; } .ds-cabecalho-marca { display: flex; align-items: center; gap: 12px; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; } .ds-cabecalho-desc { font-size: 0.875rem; color: var(--color-muted); }"
+    },
+    {
+      "name": "Aviso de erro",
+      "kind": "custom",
+      "refersTo": "aviso",
+      "description": "Erro de login dentro do painel de contraste, acima do botão.",
+      "html": "<p class=\"ds-aviso\" role=\"alert\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/></svg>O Keycloak recusou o acesso desta conta ao Razão.</p>",
+      "css": ".ds-aviso { font-family: var(--font-sans, 'Manrope Variable', ui-sans-serif, system-ui, sans-serif); display: flex; gap: 10px; max-width: 380px; margin: 0; border-radius: 16px; padding: 12px 16px; font-size: 0.875rem; background: var(--color-contrast-danger-soft); color: var(--color-contrast-danger); } .ds-aviso svg { flex-shrink: 0; margin-top: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Mecanismo à Vista",
+    "overview": "O Razão é uma mesa de trabalho em que o número é o protagonista, com **dois temas do mesmo desenho: claro e escuro**. Mudam as superfícies e o texto; não mudam a forma, a tipografia, o espaçamento nem o verde-lima, que marca o que se pode fazer e o que está ativo. No escuro, tinta azulada quase preta com painéis em grafite. No claro, névoa levemente esverdeada com painéis quase brancos. Em vez de prometer, a interface mostra de onde vem cada valor, com o detalhamento linha a linha logo abaixo. A densidade é calma, de ferramenta de trabalho: poucas superfícies por tela, cada uma com um papel claro. Manrope em toda a interface, com algarismos tabulares, sustenta tanto a frase de título quanto a coluna de valores. O movimento é curto e de saída suave; nada troca de conteúdo sob um ponteiro que só está passando.",
+    "keyCharacteristics": [
+      "Dois temas com a mesma estrutura; cada cor é um papel com um valor claro e um escuro.",
+      "Camadas de tom (fundo, moldura, painel, elevado) em vez de sombras.",
+      "Verde-lima como única cor de ação, de estado ativo e da marca, igual nos dois temas.",
+      "Números grandes em peso leve (300) com R$ pequeno e algarismos tabulares.",
+      "Cantos grandes e aninhados (36px na moldura, 28px nos painéis, 20px nos cartões, 12px nos campos) e pílulas nos botões.",
+      "O estado ativo do fluxo da nota se ergue: sobe 10px e ganha um halo lima; o resto fica plano."
+    ],
+    "rules": [
+      {
+        "name": "A Regra dos Dois Temas",
+        "body": "Toda tela nova é conferida nos dois temas antes de ir para o ar, com contraste de pelo menos 4,5:1 no texto e 3:1 na borda dos campos.",
+        "section": "themes"
+      },
+      {
+        "name": "A Regra da Lima Única",
+        "body": "Lima marca ação, estado ativo, a marca e as superfícies do navegador (seleção, cursor, foco). Se um elemento não é clicável, não está selecionado e não é a marca, ele não é lima.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Painel de Contraste",
+        "body": "O painel que inverte o tema aparece só no login e carrega a ação de entrar: claro no tema escuro, escuro no tema claro. O foco dentro dele usa `contrast-focus`.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do R$ Pequeno",
+        "body": "Valor monetário em destaque é numeral leve grande com R$ pequeno e apagado à esquerda. O número fala; a moeda só identifica.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra da Coluna Tabular",
+        "body": "Todo valor em lista é alinhado à direita, em algarismos tabulares, com o rótulo em texto secundário à esquerda e a mesma linha de base.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra do Erguer",
+        "body": "Superfícies ficam planas em repouso. Só o que está ativo se ergue, e só ele ganha sombra.",
+        "section": "elevation"
+      },
+      {
+        "name": "A Regra Sem Hover",
+        "body": "O conteúdo de um painel troca por clique, setas, Home e End (abas WAI-ARIA), e no máximo uma vez sozinho no carregamento. Nunca no hover: o hover só sugere (sobe 4px e clareia), não troca o que está escrito.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** usar só os papéis de cor de `globals.css`, que já trazem os dois temas.",
+      "**Do** conferir toda tela no claro e no escuro.",
+      "**Do** usar lima apenas para ação, estado ativo, a marca e as superfícies do navegador (A Regra da Lima Única).",
+      "**Do** criar profundidade subindo um degrau na escada `canvas`, `frame`, `surface`, `raised`, com borda em `line`, em vez de sombra.",
+      "**Do** mostrar valores monetários grandes em Numeral peso 300 com R$ pequeno em texto secundário, e listas de valores alinhadas à direita em algarismos tabulares.",
+      "**Do** aninhar raios decrescendo para dentro (36px, 28px, 20px, 16px) e usar pílula completa para ações compactas.",
+      "**Do** colocar a ação principal primeiro no DOM e posicioná-la por grade no desktop.",
+      "**Do** usar a curva `cubic-bezier(0.16, 1, 0.3, 1)` com 200ms para cor, 260ms para movimento e 320ms para conteúdo que entra, sempre com alternativa para movimento reduzido."
+    ],
+    "donts": [
+      "**Don't** usar lima como fundo de área grande, como decoração ou em texto que não seja ação.",
+      "**Don't** usar cor fixa (`bg-white`, `text-stone-500`, oklch solto) numa tela. A exceção é o fundo do logo da empresa, branco nos dois temas porque a arte vem pronta para papel branco.",
+      "**Don't** usar lima em texto no tema claro; ali a ação em texto é `link`.",
+      "**Don't** repetir o painel de contraste fora do login.",
+      "**Don't** trocar o conteúdo de um painel no hover; hover sobe no máximo 4px e muda cor.",
+      "**Don't** dar sombra a superfícies em repouso; o halo lima é exclusivo do estado ativo erguido.",
+      "**Don't** usar bordas opacas; bordas são de 1px e translúcidas.",
+      "**Don't** fazer conteúdo entrar a partir de invisível; ele parte de um estado legível e assenta."
+    ]
+  }
+}

@@ -5,40 +5,49 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { cx } from "@/components/ui";
 
-const itens = [
-  { href: "/empresas", rotulo: "Empresas" },
-  { href: "/perfis", rotulo: "Perfis de emissão" },
+type Allowed = { invoicing?: boolean; administrator?: boolean };
+
+/** Sem saber quem é (carregando), aparece só o que todo mundo tem. */
+const itemsFor = ({ invoicing, administrator }: Allowed) => [
+  { href: "/empresas", label: "Empresas" },
+  ...(invoicing
+    ? [
+        { href: "/perfis", label: "Perfis de emissão" },
+        { href: "/servicos", label: "Serviços" },
+      ]
+    : []),
+  ...(administrator ? [{ href: "/equipe", label: "Equipe" }] : []),
 ];
 
-export function Navegacao() {
+export function Navigation(allowed: Allowed) {
   return (
-    <Suspense fallback={<Links caminho="" />}>
-      <NavegacaoAtiva />
+    <Suspense fallback={<Links pathname="" {...allowed} />}>
+      <CurrentLinks {...allowed} />
     </Suspense>
   );
 }
 
 /** usePathname é dado da requisição: fica atrás de Suspense para o shell continuar estático. */
-function NavegacaoAtiva() {
-  return <Links caminho={usePathname()} />;
+function CurrentLinks(allowed: Allowed) {
+  return <Links pathname={usePathname()} {...allowed} />;
 }
 
-function Links({ caminho }: { caminho: string }) {
+function Links({ pathname, ...allowed }: Allowed & { pathname: string }) {
   return (
-    <nav className="flex gap-1 md:flex-col">
-      {itens.map((item) => {
-        const ativo = caminho === item.href || caminho.startsWith(`${item.href}/`);
+    <nav aria-label="Principal" className="flex gap-1 md:flex-col">
+      {itemsFor(allowed).map((item) => {
+        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
             href={item.href}
-            aria-current={ativo ? "page" : undefined}
+            aria-current={active ? "page" : undefined}
             className={cx(
-              "rounded-md px-3 py-2 text-sm transition-colors",
-              ativo ? "bg-white font-medium text-stone-900 shadow-xs ring-1 ring-stone-200" : "text-stone-600 hover:bg-white/60 hover:text-stone-900",
+              "rounded-full px-3.5 py-2 text-sm transition-colors duration-200",
+              active ? "bg-raised font-semibold text-ink" : "text-muted hover:bg-raised/60 hover:text-ink",
             )}
           >
-            {item.rotulo}
+            {item.label}
           </Link>
         );
       })}

@@ -1,5 +1,5 @@
-import { Carregando } from "@/components/ui";
+import { Loading } from "@/components/ui";
 
-export default function Loading() {
-  return <Carregando linhas={4} />;
+export default function PanelLoading() {
+  return <Loading rows={4} />;
 }

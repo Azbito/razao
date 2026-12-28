@@ -1,74 +1,74 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { api, dados, type Esquemas } from "@/lib/api/client";
-import { falha, type EstadoAcao } from "@/lib/acao";
+import { act, type ActionState } from "@/lib/action";
+import { readCities } from "@/lib/api/cities";
+import { unwrap, type Schemas } from "@/lib/api/client";
+import { formReader } from "@/lib/form-data";
 
-type Previa = Esquemas["PreviaNota"];
+type Preview = Schemas["InvoicePreview"];
 
-/** FormData do formulário → corpo do POST. Itens vêm como itens.0.codigo, itens.0.ncm… */
-function pedido(form: FormData): Esquemas["NovaNotaFiscal"] {
-  const texto = (nome: string) => {
-    const v = form.get(nome);
-    return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
-  };
-  const indices = new Set<number>();
-  for (const chave of form.keys()) {
-    const m = /^itens\.(\d+)\./.exec(chave);
-    if (m) indices.add(Number(m[1]));
-  }
+const CITY_FIELDS = { city: "recipient.address.cityCode" };
+
+/** FormData do formulário → corpo do POST. Itens vêm como items.0.code, items.0.commodityCode… */
+function invoiceBody(form: FormData, city?: Schemas["CitiesCity"]): Schemas["NewInvoice"] {
+  const { text, decimal, digits, lines } = formReader(form);
   return {
-    perfilId: texto("perfilId"),
-    destinatario: {
-      documento: texto("documento") ?? "",
-      nome: texto("nome") ?? "",
-      inscricaoEstadual: texto("inscricaoEstadual"),
-      email: texto("email"),
-      endereco: {
-        logradouro: texto("logradouro") ?? "",
-        numero: texto("numeroEndereco") ?? "",
-        complemento: texto("complemento"),
-        bairro: texto("bairro") ?? "",
-        municipioIbge: Number(texto("municipioIbge")),
-        municipio: texto("municipio") ?? "",
-        uf: texto("uf") ?? "",
-        cep: (texto("cep") ?? "").replace(/\D/g, ""),
+    profileId: text("profileId"),
+    recipient: {
+      taxId: text("taxId") ?? "",
+      name: text("name") ?? "",
+      stateRegistration: digits("stateRegistration") ?? text("stateRegistration")?.toUpperCase(),
+      email: text("email"),
+      address: {
+        street: text("street") ?? "",
+        number: text("addressNumber") ?? "",
+        complement: text("complement"),
+        district: text("district") ?? "",
+        cityCode: city?.code ?? Number.NaN,
+        city: city?.name ?? "",
+        state: city?.state ?? "",
+        postalCode: digits("postalCode") ?? "",
       },
     },
-    itens: [...indices].sort((a, b) => a - b).map((i) => ({
-      codigo: texto(`itens.${i}.codigo`) ?? "",
-      descricao: texto(`itens.${i}.descricao`) ?? "",
-      ncm: (texto(`itens.${i}.ncm`) ?? "").replace(/\D/g, ""),
-      quantidade: Number(texto(`itens.${i}.quantidade`)?.replace(",", ".")),
-      valorUnitario: Number(texto(`itens.${i}.valorUnitario`)?.replace(",", ".")),
-      cfop: texto(`itens.${i}.cfop`),
+    items: lines("items").map((i) => ({
+      code: text(`items.${i}.code`) ?? "",
+      description: text(`items.${i}.description`) ?? "",
+      commodityCode: digits(`items.${i}.commodityCode`) ?? "",
+      quantity: decimal(`items.${i}.quantity`) ?? Number.NaN,
+      unitPrice: decimal(`items.${i}.unitPrice`) ?? Number.NaN,
+      unit: text(`items.${i}.unit`),
+      operationCode: digits(`items.${i}.operationCode`),
+      taxSituation: text(`items.${i}.taxSituation`),
+      taxClassification: text(`items.${i}.taxClassification`),
+      gtin: digits(`items.${i}.gtin`),
+      substitutionCode: digits(`items.${i}.substitutionCode`),
+      activityCode: text(`items.${i}.activityCode`),
+      destinationIcmsRate: decimal(`items.${i}.destinationIcmsRate`),
+      destinationFundRate: decimal(`items.${i}.destinationFundRate`),
     })),
-    informacoesComplementares: texto("informacoesComplementares"),
+    paymentMethod: text("paymentMethod"),
+    additionalInformation: text("additionalInformation"),
   };
 }
 
-export async function previa(empresaId: string, _: EstadoAcao<Previa>, form: FormData): Promise<EstadoAcao<Previa>> {
-  try {
-    const cliente = await api();
-    const resultado = dados(
-      await cliente.POST("/api/companies/{companyId}/invoices/preview", { params: { path: { companyId: empresaId } }, body: pedido(form) }),
-    );
-    return { ok: true, dados: resultado };
-  } catch (e) {
-    return falha(e);
-  }
+export async function previewInvoice(companyId: string, _: ActionState<Preview>, form: FormData): Promise<ActionState<Preview>> {
+  const cities = await readCities(form, CITY_FIELDS);
+  if (!cities.ok) return cities;
+  // Sem chave de reenvio: a prévia não grava nada, e a resposta guardada ficaria velha.
+  const result = await act(null, async (client) =>
+    unwrap(await client.POST("/api/companies/{companyId}/invoices/preview", { params: { path: { companyId } }, body: invoiceBody(form, cities.value.get("city")) })),
+  );
+  return result.ok ? { ok: true, data: result.value } : result;
 }
 
-export async function emitir(empresaId: string, _: EstadoAcao, form: FormData): Promise<EstadoAcao> {
-  let destino: string;
-  try {
-    const cliente = await api();
-    const nota = dados(
-      await cliente.POST("/api/companies/{companyId}/invoices", { params: { path: { companyId: empresaId } }, body: pedido(form) }),
-    );
-    destino = `/empresas/${empresaId}/notas?period=${nota.competencia}&emitida=${nota.numero}`;
-  } catch (e) {
-    return falha(e);
-  }
-  redirect(destino);
+/** Autorizada ou aguardando a SEFAZ, a pessoa vai para a nota. Recusada, continua no formulário para corrigir. */
+export async function issueInvoice(companyId: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const cities = await readCities(form, CITY_FIELDS);
+  if (!cities.ok) return cities;
+  const result = await act(form, async (client) =>
+    unwrap(await client.POST("/api/companies/{companyId}/invoices", { params: { path: { companyId } }, body: invoiceBody(form, cities.value.get("city")) })),
+  );
+  if (!result.ok) return result;
+  redirect(`/empresas/${companyId}/notas/${result.value.id}`);
 }

@@ -1,34 +1,37 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { api, dados } from "@/lib/api/client";
-import { COMPETENCIA, competenciaAtual, limitesDoMes, moeda } from "@/lib/formatos";
-import { Alerta, Carregando, Tabela, Vazio } from "@/components/ui";
-import { SeletorCompetencia } from "@/components/seletor-competencia";
+import { api, load } from "@/lib/api/client";
+import { formatDate, money } from "@/lib/format";
+import { periodFromQuery } from "@/lib/period";
+import { PeriodPicker } from "@/components/period-picker";
+import { Alert, EmptyState, Loading, Table } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Balancete" };
 
-export default function Balancete(props: PageProps<"/empresas/[id]/balancete">) {
+export default function TrialBalance(props: PageProps<"/empresas/[id]/balancete">) {
   return (
-    <Suspense fallback={<Carregando />}>
-      <Conteudo {...props} />
+    <Suspense fallback={<Loading />}>
+      <Content {...props} />
     </Suspense>
   );
 }
 
-async function Conteudo({ params, searchParams }: PageProps<"/empresas/[id]/balancete">) {
-  const [{ id }, busca, cliente] = await Promise.all([params, searchParams, api()]);
-  const periodo = typeof busca.period === "string" && COMPETENCIA.test(busca.period) ? busca.period : competenciaAtual();
-  const { de, ate } = limitesDoMes(periodo);
-  const b = dados(await cliente.GET("/api/companies/{companyId}/trial-balance", { params: { path: { companyId: id }, query: { from: de, to: ate } } }));
-  const contas = b.contas ?? [];
+async function Content({ params, searchParams }: PageProps<"/empresas/[id]/balancete">) {
+  const [{ id }, query, client] = await Promise.all([params, searchParams, api()]);
+  const period = periodFromQuery(query);
+  const balance = load(await client.GET("/api/companies/{companyId}/trial-balance", { params: { path: { companyId: id }, query: period } }));
   return (
     <div className="space-y-4">
-      <SeletorCompetencia valor={periodo} />
-      {!b.balanceado && <Alerta titulo="Balancete não fecha: débitos diferentes de créditos." />}
-      {contas.length === 0 ? (
-        <Vazio>Sem movimento no período.</Vazio>
+      <PeriodPicker period={period} />
+      {!balance.balanced && (
+        <Alert title="O balancete não fecha: débitos e créditos são diferentes.">Isso não deveria acontecer. Avise o suporte com o período consultado.</Alert>
+      )}
+      {balance.accounts.length === 0 ? (
+        <EmptyState>
+          Nenhuma conta com saldo ou movimento de {formatDate(period.from)} a {formatDate(period.to)}.
+        </EmptyState>
       ) : (
-        <Tabela>
+        <Table>
           <thead>
             <tr>
               <th>Conta</th>
@@ -39,27 +42,27 @@ async function Conteudo({ params, searchParams }: PageProps<"/empresas/[id]/bala
             </tr>
           </thead>
           <tbody>
-            {contas.map((c) => (
-              <tr key={c.conta}>
+            {balance.accounts.map((line) => (
+              <tr key={line.account}>
                 <td>
-                  <span className="mr-2 font-mono text-xs text-stone-500">{c.conta}</span>
-                  {c.nome}
+                  <span className="mr-2 font-mono text-xs text-muted">{line.account}</span>
+                  {line.name}
                 </td>
-                <td className="numero text-right">{moeda(c.saldoAnterior)}</td>
-                <td className="numero text-right">{moeda(c.debitos)}</td>
-                <td className="numero text-right">{moeda(c.creditos)}</td>
-                <td className="numero text-right font-medium">{moeda(c.saldoFinal)}</td>
+                <td className="tabular text-right">{money(line.openingBalance)}</td>
+                <td className="tabular text-right">{money(line.debits)}</td>
+                <td className="tabular text-right">{money(line.credits)}</td>
+                <td className="tabular text-right font-medium">{money(line.closingBalance)}</td>
               </tr>
             ))}
-            <tr className="bg-stone-50 font-medium">
+            <tr className="bg-well font-medium">
               <td>Totais</td>
               <td />
-              <td className="numero text-right">{moeda(b.totalDebitos)}</td>
-              <td className="numero text-right">{moeda(b.totalCreditos)}</td>
+              <td className="tabular text-right">{money(balance.totalDebits)}</td>
+              <td className="tabular text-right">{money(balance.totalCredits)}</td>
               <td />
             </tr>
           </tbody>
-        </Tabela>
+        </Table>
       )}
     </div>
   );

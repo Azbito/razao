@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Titulo } from "@/components/ui";
-import { FormularioPerfil } from "../formulario-perfil";
+import { Suspense } from "react";
+import { currentUser } from "@/lib/session";
+import { Alert, BackLink, Loading, PageTitle } from "@/components/ui";
+import { ProfileForm } from "../profile-form";
 
 export const metadata: Metadata = { title: "Novo perfil de emissão" };
 
-export default function NovoPerfil() {
+export default function NewProfile() {
   return (
     <div className="space-y-6">
-      <Link href="/perfis" className="text-xs text-stone-500 hover:text-stone-800">
-        ← Perfis de emissão
-      </Link>
-      <Titulo subtitulo="Campos já vêm com os valores mais comuns para venda de mercadoria.">Novo perfil de emissão</Titulo>
-      <FormularioPerfil id={null} />
+      <BackLink href="/perfis">Perfis de emissão</BackLink>
+      <PageTitle subtitle="Os campos já vêm com o mais comum para venda de mercadoria no regime regular.">Novo perfil de emissão</PageTitle>
+      <Suspense fallback={<Loading rows={6} />}>
+        <Content />
+      </Suspense>
     </div>
   );
+}
+
+async function Content() {
+  const user = await currentUser();
+  if (!user?.writes("INVOICING")) return <Alert tone="info" title="Sua função permite consultar, mas não cria perfis." />;
+  return <ProfileForm id={null} readOnly={false} />;
 }

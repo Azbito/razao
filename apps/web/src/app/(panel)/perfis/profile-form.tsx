@@ -1,154 +1,259 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { salvarPerfil } from "./acoes";
-import { BotaoEnviar, ResultadoAcao } from "@/components/formulario";
-import { AreaTexto, Campo, Cartao, Entrada, Selecao } from "@/components/ui";
-import type { Esquemas } from "@/lib/api/client";
+import { useState } from "react";
+import { saveProfile } from "./actions";
+import { ActionResult, Form, SubmitButton, useAction } from "@/components/form";
+import { Card, Checkbox, Field, Input, TextArea } from "@/components/ui";
+import { Select } from "@/components/select";
+import { ClassificationField } from "@/components/official-codes";
+import type { Schemas } from "@/lib/api/client";
+import { decimalInput } from "@/lib/form-data";
+import { GOODS_ACTIVITIES } from "@/lib/labels";
+import { PAYMENT_METHODS } from "@/lib/payments";
 
-type Perfil = Esquemas["DadosPerfil"];
+type Profile = Schemas["InvoiceProfileView"];
+type Errors = Record<string, string> | undefined;
 
-const SEM_INCIDENCIA = ["04", "05", "06", "07", "08", "09"];
+const REGULAR_ICMS = [
+  { code: "00", label: "tributada" },
+  { code: "20", label: "com redução da base" },
+  { code: "40", label: "isenta" },
+  { code: "41", label: "não tributada" },
+  { code: "50", label: "suspensão" },
+  { code: "60", label: "já paga por substituição" },
+];
+const SIMPLIFIED_ICMS = [
+  { code: "101", label: "tributada, com crédito ao cliente" },
+  { code: "102", label: "tributada, sem crédito" },
+  { code: "103", label: "isenta pela faixa de receita" },
+  { code: "300", label: "imune" },
+  { code: "400", label: "não tributada" },
+  { code: "500", label: "já paga por substituição" },
+  { code: "900", label: "outros" },
+];
+const REGULAR_CONTRIBUTIONS = [
+  { code: "01", label: "alíquota básica" },
+  { code: "02", label: "alíquota diferenciada" },
+  { code: "04", label: "monofásica, revenda a zero" },
+  { code: "05", label: "substituição tributária" },
+  { code: "06", label: "alíquota zero" },
+  { code: "07", label: "isenta" },
+  { code: "08", label: "sem incidência" },
+  { code: "09", label: "suspensão" },
+];
+const OTHER_CONTRIBUTIONS = [
+  { code: "49", label: "outras saídas" },
+  { code: "99", label: "outras operações" },
+];
+/** O contrato aceita código de origem de 0 a 8 (tabela A do ICMS). */
+const ORIGINS = [
+  "nacional",
+  "estrangeira, importada por você",
+  "estrangeira, comprada no Brasil",
+  "nacional, com 40% a 70% importado",
+  "nacional, por processo produtivo básico",
+  "nacional, com até 40% importado",
+  "estrangeira importada, sem similar nacional",
+  "estrangeira comprada aqui, sem similar nacional",
+  "nacional, com mais de 70% importado",
+];
 
-export function FormularioPerfil({ id, atual }: { id: string | null; atual?: Perfil }) {
-  const [estado, acao] = useActionState(salvarPerfil.bind(null, id), null);
-  const [icmsCst, setIcmsCst] = useState(atual?.icms.cst ?? "00");
-  const [pisCst, setPisCst] = useState(atual?.pis.cst ?? "01");
-  const [cofinsCst, setCofinsCst] = useState(atual?.cofins.cst ?? "01");
-  const erros = estado && !estado.ok ? estado.campos : undefined;
+const isSimplified = (profile?: Profile) => profile !== undefined && profile.icms.taxSituation.length === 3;
+
+export function ProfileForm({ id, current, readOnly }: { id: string | null; current?: Profile; readOnly: boolean }) {
+  const { state, action, errors } = useAction(saveProfile.bind(null, id));
+  const [simplified, setSimplified] = useState(isSimplified(current));
+  const [taxSituation, setTaxSituation] = useState(current?.ibsCbs?.taxSituation ?? "000");
 
   return (
-    <form action={acao} className="space-y-6">
-      {/* Campos que a tela não mostra: mantêm o valor atual (ou o padrão) ao salvar. */}
-      <input type="hidden" name="finalidade" value={atual?.finalidade ?? 1} />
-      <input type="hidden" name="origemMercadoria" value={atual?.origemMercadoria ?? 0} />
-      <Cartao titulo="Operação">
-        <div className="grid gap-4 sm:grid-cols-6">
-          <Campo rotulo="Nome do perfil" erro={erros?.nome} className="sm:col-span-4">
-            <Entrada name="nome" required maxLength={100} defaultValue={atual?.nome} placeholder="Venda de mercadoria – Lucro Presumido SP" />
-          </Campo>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm sm:col-span-2">
-            <input type="checkbox" name="padraoDoEscritorio" defaultChecked={atual?.padraoDoEscritorio} className="size-4 accent-emerald-700" />
-            Padrão do escritório
-          </label>
-          <Campo rotulo="Natureza da operação" erro={erros?.naturezaOperacao} className="sm:col-span-2">
-            <Entrada name="naturezaOperacao" required maxLength={60} defaultValue={atual?.naturezaOperacao ?? "Venda de mercadoria"} />
-          </Campo>
-          <Campo rotulo="CFOP dentro do estado" erro={erros?.cfopInterno} ajuda="Começa com 5">
-            <Entrada name="cfopInterno" required pattern="5\d{3}" defaultValue={atual?.cfopInterno ?? "5102"} />
-          </Campo>
-          <Campo rotulo="CFOP interestadual" erro={erros?.cfopInterestadual} ajuda="Começa com 6">
-            <Entrada name="cfopInterestadual" required pattern="6\d{3}" defaultValue={atual?.cfopInterestadual ?? "6102"} />
-          </Campo>
-          <Campo rotulo="Unidade padrão">
-            <Entrada name="unidadePadrao" maxLength={6} defaultValue={atual?.unidadePadrao ?? "UN"} />
-          </Campo>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm">
-            <input type="checkbox" name="consumidorFinal" defaultChecked={atual?.consumidorFinal} className="size-4 accent-emerald-700" />
-            Consumidor final
-          </label>
-          <Campo rotulo="Presença do comprador" className="sm:col-span-2">
-            <Selecao name="presenca" defaultValue={atual?.presenca ?? "9"}>
-              <option value="1">Presencial</option>
-              <option value="2">Internet</option>
-              <option value="3">Teleatendimento</option>
-              <option value="9">Outros / não presencial</option>
-              <option value="0">Não se aplica</option>
-            </Selecao>
-          </Campo>
-          <Campo rotulo="Frete" className="sm:col-span-2">
-            <Selecao name="modalidadeFrete" defaultValue={atual?.modalidadeFrete ?? "9"}>
-              <option value="9">Sem frete</option>
-              <option value="0">Por conta do emitente</option>
-              <option value="1">Por conta do destinatário</option>
-              <option value="2">Por conta de terceiros</option>
-            </Selecao>
-          </Campo>
-          <Campo rotulo="Forma de pagamento" className="sm:col-span-2">
-            <Selecao name="formaPagamento" defaultValue={atual?.formaPagamento ?? "15"}>
-              <option value="15">Boleto</option>
-              <option value="17">PIX</option>
-              <option value="01">Dinheiro</option>
-              <option value="03">Cartão de crédito</option>
-              <option value="04">Cartão de débito</option>
-              <option value="90">Sem pagamento</option>
-            </Selecao>
-          </Campo>
-        </div>
-      </Cartao>
+    <Form action={action} className="space-y-6">
+      <fieldset disabled={readOnly} className="space-y-6">
+        {/* A API só emite nota normal (finalidade 1). O campo mantém o valor ao salvar. */}
+        <input type="hidden" name="purpose" value={current?.purpose ?? 1} />
+        <Card title="Operação">
+          <div className="grid gap-4 sm:grid-cols-6">
+            <Field label="Nome do perfil" error={errors?.name} className="sm:col-span-4">
+              <Input name="name" required maxLength={100} defaultValue={current?.name} placeholder="Venda de mercadoria, Lucro Presumido SP" />
+            </Field>
+            <Checkbox name="officeDefault" defaultChecked={current?.officeDefault} label="Padrão do escritório" hint="Vale para empresa sem perfil próprio" className="self-center sm:col-span-2" />
+            <Field label="Regime das empresas" className="sm:col-span-2">
+              <Select value={simplified ? "SIMPLIFIED" : "REGULAR"} onValueChange={(next) => setSimplified(next === "SIMPLIFIED")}>
+                <option value="REGULAR">Regular</option>
+                <option value="SIMPLIFIED">Simples Nacional</option>
+              </Select>
+            </Field>
+            <Field label="Natureza da operação" error={errors?.operationDescription} className="sm:col-span-4">
+              <Input name="operationDescription" required maxLength={60} defaultValue={current?.operationDescription ?? "Venda de mercadoria"} />
+            </Field>
+            <Field label="CFOP no estado" error={errors?.inStateOperationCode} hint="Começa com 5" className="sm:col-span-2">
+              <Input name="inStateOperationCode" required pattern="5\d{3}" title="4 dígitos, começando com 5" defaultValue={current?.inStateOperationCode ?? "5102"} />
+            </Field>
+            <Field label="CFOP para outro estado" error={errors?.interstateOperationCode} hint="Começa com 6" className="sm:col-span-2">
+              <Input name="interstateOperationCode" required pattern="6\d{3}" title="4 dígitos, começando com 6" defaultValue={current?.interstateOperationCode ?? "6102"} />
+            </Field>
+            <Field label="Unidade padrão" error={errors?.defaultUnit} className="sm:col-span-2">
+              <Input name="defaultUnit" maxLength={6} defaultValue={current?.defaultUnit ?? "UN"} />
+            </Field>
+            <Field label="Presença do comprador" error={errors?.buyerPresence} className="sm:col-span-2">
+              <Select name="buyerPresence" defaultValue={current?.buyerPresence ?? "9"}>
+                <option value="1">Presencial</option>
+                <option value="2">Internet</option>
+                <option value="3">Teleatendimento</option>
+                <option value="9">Outros, não presencial</option>
+                <option value="0">Não se aplica</option>
+              </Select>
+            </Field>
+            <Field label="Frete" error={errors?.freightMode} className="sm:col-span-2">
+              <Select name="freightMode" defaultValue={current?.freightMode ?? "9"}>
+                <option value="9">Sem frete</option>
+                <option value="0">Por conta do emitente</option>
+                <option value="1">Por conta do cliente</option>
+                <option value="2">Por conta de terceiros</option>
+              </Select>
+            </Field>
+            <Field label="Forma de pagamento" error={errors?.paymentMethod} className="sm:col-span-2">
+              <Select name="paymentMethod" defaultValue={current?.paymentMethod ?? "15"}>
+                {PAYMENT_METHODS.map((method) => (
+                  <option key={method.code} value={method.code}>
+                    {method.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Origem da mercadoria" error={errors?.goodsOrigin} hint="Importada muda o ICMS para outro estado" className="sm:col-span-4">
+              <Select name="goodsOrigin" defaultValue={current?.goodsOrigin ?? 0}>
+                {ORIGINS.map((label, code) => (
+                  <option key={code} value={code}>
+                    {code}, {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Checkbox name="finalConsumer" defaultChecked={current?.finalConsumer} label="Venda para consumidor final" className="self-center sm:col-span-2" />
+            {simplified && (
+              <Field label="Atividade do Simples" error={errors?.activityCode} className="sm:col-span-4">
+                <Select name="activityCode" defaultValue={current?.activityCode ?? "01"}>
+                  {GOODS_ACTIVITIES.map((activity) => (
+                    <option key={activity.code} value={activity.code}>
+                      {activity.code}, {activity.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+          </div>
+        </Card>
 
-      <Cartao titulo="Tributos atuais">
-        <div className="grid gap-4 sm:grid-cols-6">
-          <Campo rotulo="ICMS – CST" className="sm:col-span-2">
-            <Selecao name="icmsCst" value={icmsCst} onChange={(e) => setIcmsCst(e.target.value as typeof icmsCst)}>
-              <option value="00">00 – tributada integralmente</option>
-              <option value="40">40 – isenta</option>
-              <option value="41">41 – não tributada</option>
-              <option value="50">50 – suspensão</option>
-            </Selecao>
-          </Campo>
-          <Campo rotulo="Alíquota interna (%)" erro={erros?.["icms.aliquotasInformadas"]} className="sm:col-span-2">
-            <Entrada name="icmsAliquotaInterna" inputMode="decimal" disabled={icmsCst !== "00"} required={icmsCst === "00"} defaultValue={atual?.icms.aliquotaInterna ?? 18} />
-          </Campo>
-          <Campo rotulo="Alíquota interestadual (%)" className="sm:col-span-2">
-            <Entrada name="icmsAliquotaInterestadual" inputMode="decimal" disabled={icmsCst !== "00"} required={icmsCst === "00"} defaultValue={atual?.icms.aliquotaInterestadual ?? 12} />
-          </Campo>
-          <Contribuicao nome="PIS" prefixo="pis" cst={pisCst} setCst={setPisCst} aliquota={atual?.pis.aliquota ?? 0.65} />
-          <Contribuicao nome="COFINS" prefixo="cofins" cst={cofinsCst} setCst={setCofinsCst} aliquota={atual?.cofins.aliquota ?? 3} />
-        </div>
-      </Cartao>
+        {/* A key troca os campos de uma vez: CST do regime regular não vale no Simples, nem o contrário. */}
+        <Card key={String(simplified)} title="ICMS, PIS e COFINS">
+          <div className="grid gap-4 sm:grid-cols-6">
+            <IcmsFields current={isSimplified(current) === simplified ? current?.icms : undefined} simplified={simplified} errors={errors} />
+            <ContributionFields prefix="pis" label="PIS" current={isSimplified(current) === simplified ? current?.pis : undefined} commonRate={0.65} simplified={simplified} errors={errors} />
+            <ContributionFields prefix="cofins" label="COFINS" current={isSimplified(current) === simplified ? current?.cofins : undefined} commonRate={3} simplified={simplified} errors={errors} />
+            <p className="text-xs text-muted sm:col-span-6">PIS e COFINS só entram em nota emitida até 28/02/2027. Depois disso a nota sai sem eles.</p>
+          </div>
+        </Card>
 
-      <Cartao titulo="Reforma tributária (IBS/CBS)">
-        <div className="grid gap-4 sm:grid-cols-6">
-          <Campo rotulo="CST" erro={erros?.["ibsCbs.cst"]} ajuda="000 = tributação integral" className="sm:col-span-2">
-            <Entrada name="ibsCbsCst" pattern="\d{3}" defaultValue={atual?.ibsCbs?.cst ?? "000"} />
-          </Campo>
-          <Campo rotulo="cClassTrib" erro={erros?.["ibsCbs.cClassTrib"]} ajuda="Classificação tributária da Receita" className="sm:col-span-2">
-            <Entrada name="cClassTrib" pattern="\d{6}" defaultValue={atual?.ibsCbs?.cClassTrib ?? "000001"} />
-          </Campo>
-          <p className="self-end pb-2 text-xs text-stone-500 sm:col-span-2">As alíquotas de CBS e IBS vêm da calculadora oficial, na hora da emissão.</p>
-          <Campo rotulo="Informações complementares" ajuda="Vai em toda nota deste perfil" className="sm:col-span-6">
-            <AreaTexto name="informacoesComplementares" maxLength={2000} defaultValue={atual?.informacoesComplementares} />
-          </Campo>
-        </div>
-      </Cartao>
+        <Card title="CBS e IBS">
+          <div className="grid gap-4 sm:grid-cols-6">
+            <Field label="CST" error={errors?.["ibsCbs.taxSituation"]} hint="Segue o cClassTrib" className="sm:col-span-1">
+              <Input name="ibsCbsSituation" readOnly value={taxSituation} />
+            </Field>
+            <ClassificationField
+              label="cClassTrib"
+              name="taxClassification"
+              defaultValue={current?.ibsCbs?.taxClassification ?? "000001"}
+              onCode={(code) => setTaxSituation(code.slice(0, 3))}
+              error={errors?.["ibsCbs.taxClassification"]}
+              hint="Classificação tributária da Receita"
+              className="sm:col-span-3"
+            />
+            <p className="self-end pb-2 text-xs text-muted sm:col-span-2">
+              {simplified ? "As alíquotas vêm das efetivas do mês, informadas em cada empresa." : "As alíquotas vêm da calculadora da Receita, na hora da emissão."}
+            </p>
+            <Field label="Informações complementares" error={errors?.additionalInformation} hint="Sai em toda nota deste perfil" className="sm:col-span-6">
+              <TextArea name="additionalInformation" maxLength={2000} defaultValue={current?.additionalInformation} />
+            </Field>
+          </div>
+        </Card>
+      </fieldset>
 
-      <ResultadoAcao estado={estado} />
-      <BotaoEnviar pendente="Salvando…">{id ? "Salvar alterações" : "Criar perfil"}</BotaoEnviar>
-    </form>
+      <ActionResult state={state} />
+      {!readOnly && <SubmitButton pendingLabel="Salvando…">{id ? "Salvar perfil" : "Criar perfil"}</SubmitButton>}
+    </Form>
   );
 }
 
-function Contribuicao({
-  nome,
-  prefixo,
-  cst,
-  setCst,
-  aliquota,
-}: {
-  nome: string;
-  prefixo: string;
-  cst: string;
-  setCst: (v: Esquemas["Contribuicao"]["cst"]) => void;
-  aliquota: number;
-}) {
-  const semIncidencia = SEM_INCIDENCIA.includes(cst);
+function IcmsFields({ current, simplified, errors }: { current?: Profile["icms"]; simplified: boolean; errors: Errors }) {
+  const [situation, setSituation] = useState(current?.taxSituation ?? (simplified ? "102" : "00"));
+  const taxed = situation === "00" || situation === "20";
   return (
     <>
-      <Campo rotulo={`${nome} – CST`} className="sm:col-span-2">
-        <Selecao name={`${prefixo}Cst`} value={cst} onChange={(e) => setCst(e.target.value as Esquemas["Contribuicao"]["cst"])}>
-          <option value="01">01 – alíquota básica</option>
-          <option value="02">02 – alíquota diferenciada</option>
-          <option value="04">04 – monofásica (revenda a zero)</option>
-          <option value="06">06 – alíquota zero</option>
-          <option value="07">07 – isenta</option>
-          <option value="08">08 – sem incidência</option>
-          <option value="09">09 – suspensão</option>
-        </Selecao>
-      </Campo>
-      <Campo rotulo={`${nome} (%)`} className="sm:col-span-1">
-        <Entrada name={`${prefixo}Aliquota`} inputMode="decimal" disabled={semIncidencia} required={!semIncidencia} defaultValue={aliquota} />
-      </Campo>
+      <Field label={simplified ? "CSOSN do ICMS" : "CST do ICMS"} error={errors?.["icms.taxSituation"]} className="sm:col-span-6">
+        <Select name="icmsSituation" value={situation} onValueChange={(next) => setSituation(next)}>
+          {(simplified ? SIMPLIFIED_ICMS : REGULAR_ICMS).map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.code}, {option.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {taxed && (
+        <>
+          <Field label="ICMS no estado (%)" error={errors?.["icms.ratesInformed"] ?? errors?.["icms.inStateRate"]} className="sm:col-span-2">
+            <Input name="icmsInStateRate" required inputMode="decimal" defaultValue={decimalInput(current?.inStateRate ?? 18)} />
+          </Field>
+          <Field label="ICMS para outro estado (%)" error={errors?.["icms.interstateRate"]} hint="Vazio: 4%, 7% ou 12%, conforme o destino" className="sm:col-span-2">
+            <Input name="icmsInterstateRate" inputMode="decimal" defaultValue={decimalInput(current?.interstateRate)} />
+          </Field>
+        </>
+      )}
+      {situation === "20" && (
+        <Field label="Redução da base (%)" error={errors?.["icms.baseReductionInformed"] ?? errors?.["icms.baseReduction"]} className="sm:col-span-2">
+          <Input name="icmsBaseReduction" required inputMode="decimal" defaultValue={decimalInput(current?.baseReduction)} />
+        </Field>
+      )}
+      {situation === "101" && (
+        <Field label="Crédito ao cliente (%)" error={errors?.["icms.creditRateInformed"] ?? errors?.["icms.creditRate"]} hint="Alíquota de ICMS da sua faixa" className="sm:col-span-2">
+          <Input name="icmsCreditRate" required inputMode="decimal" defaultValue={decimalInput(current?.creditRate)} />
+        </Field>
+      )}
+      {!simplified && situation !== "00" && (
+        <Field label="Código do benefício (cBenef)" error={errors?.["icms.benefitCode"]} hint="Alguns estados exigem" className="sm:col-span-2">
+          <Input name="icmsBenefitCode" maxLength={10} defaultValue={current?.benefitCode} autoComplete="off" />
+        </Field>
+      )}
+    </>
+  );
+}
+
+type ContributionProps = { prefix: "pis" | "cofins"; label: string; current?: Profile["pis"]; commonRate: number; simplified: boolean; errors: Errors };
+
+function ContributionFields({ prefix, label, current, commonRate, simplified, errors }: ContributionProps) {
+  const [situation, setSituation] = useState(current?.taxSituation ?? (simplified ? "49" : "01"));
+  const taxed = situation === "01" || situation === "02";
+  const options = simplified ? OTHER_CONTRIBUTIONS : [...REGULAR_CONTRIBUTIONS, ...OTHER_CONTRIBUTIONS];
+  return (
+    <>
+      <Field label={`CST do ${label}`} error={errors?.[`${prefix}.taxSituation`]} className="sm:col-span-2">
+        <Select name={`${prefix}Situation`} value={situation} onValueChange={(next) => setSituation(next)}>
+          {options.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.code}, {option.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label={`${label} (%)`} error={errors?.[`${prefix}.rateInformed`] ?? errors?.[`${prefix}.rate`]}>
+        <Input
+          name={`${prefix}Rate`}
+          inputMode="decimal"
+          disabled={!taxed}
+          required={taxed}
+          key={String(taxed)}
+          defaultValue={taxed ? decimalInput(current?.rate ?? commonRate) : ""}
+        />
+      </Field>
     </>
   );
 }

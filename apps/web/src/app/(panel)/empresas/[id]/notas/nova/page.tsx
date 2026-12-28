@@ -1,75 +1,84 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { api, ErroApi, dados } from "@/lib/api/client";
-import { usuarioAtual } from "@/lib/sessao";
-import { Alerta, Carregando, Titulo } from "@/components/ui";
-import { FormularioNota } from "./formulario-nota";
+import { api, load, loadOrNull } from "@/lib/api/client";
+import { getCompany } from "@/lib/company";
+import { currentUser } from "@/lib/session";
+import { Alert, Loading, SectionTitle } from "@/components/ui";
+import { InvoiceForm } from "./invoice-form";
 
 export const metadata: Metadata = { title: "Emitir NF-e" };
 
-export default function NovaNota(props: PageProps<"/empresas/[id]/notas/nova">) {
+export default function NewInvoicePage(props: PageProps<"/empresas/[id]/notas/nova">) {
   return (
     <div className="space-y-6">
-      <Titulo subtitulo="Informe só o destinatário e os itens. Natureza, CFOP, ICMS, PIS, COFINS e IBS/CBS vêm do perfil de emissão.">Emitir NF-e</Titulo>
-      <Suspense fallback={<Carregando linhas={6} />}>
-        <Conteudo {...props} />
+      <SectionTitle subtitle="Informe o cliente e os itens. Natureza, CFOP, ICMS, PIS, COFINS, CBS e IBS vêm do perfil de emissão.">Emitir NF-e</SectionTitle>
+      <Suspense fallback={<Loading rows={6} />}>
+        <Content {...props} />
       </Suspense>
     </div>
   );
 }
 
-async function Conteudo({ params }: PageProps<"/empresas/[id]/notas/nova">) {
-  const [{ id }, usuario, cliente] = await Promise.all([params, usuarioAtual(), api()]);
-  if (!usuario?.podeEscrever) {
-    return <Alerta titulo="Seu papel é de auditor: você consulta, mas não emite notas." />;
+async function Content({ params }: PageProps<"/empresas/[id]/notas/nova">) {
+  const [{ id }, user, client] = await Promise.all([params, currentUser(), api()]);
+  if (!user?.writes("INVOICING")) {
+    return <Alert tone="info" title="Sua função permite consultar, mas não emite notas." />;
   }
 
-  const [configuracao, perfis] = await Promise.all([
-    cliente
-      .GET("/api/companies/{companyId}/invoice-settings", { params: { path: { companyId: id } } })
-      .then(dados)
-      .catch((e) => {
-        if (e instanceof ErroApi && e.codigo === "EMI-010") return null;
-        throw e;
-      }),
-    cliente.GET("/api/invoice-profiles").then(dados),
+  const path = { params: { path: { companyId: id } } };
+  const [company, settings, certificate, profiles] = await Promise.all([
+    getCompany(id),
+    client.GET("/api/companies/{companyId}/invoice-settings", path).then((result) => loadOrNull(result, "EMI-010")),
+    client.GET("/api/companies/{companyId}/certificate", path).then((result) => loadOrNull(result, "EMI-022")),
+    client.GET("/api/invoice-profiles").then(load),
   ]);
 
-  if (!configuracao) {
+  if (!settings) {
     return (
-      <Alerta titulo="Esta empresa ainda não tem configuração de emissão.">
-        Cadastre inscrição estadual, endereço e série em{" "}
-        <Link className="font-medium underline" href={`/empresas/${id}/emissao`}>
-          Configuração de emissão
+      <Alert tone="warning" title="Faltam os dados de emissão desta empresa.">
+        Preencha inscrição estadual, endereço e série em{" "}
+        <Link className="font-medium underline underline-offset-2" href={`/empresas/${id}/emissao`}>
+          Emissão
         </Link>
         .
-      </Alerta>
+      </Alert>
     );
   }
-  const padraoEscritorio = perfis.find((p) => p.padraoDoEscritorio);
-  const perfilEmpresa = perfis.find((p) => p.id === configuracao.perfilPadraoId);
-  const aplicado = perfilEmpresa ?? padraoEscritorio;
-  if (!aplicado) {
+  const companyProfile = profiles.find((profile) => profile.id === settings.defaultProfileId);
+  const profile = companyProfile ?? profiles.find((candidate) => candidate.officeDefault);
+  if (!profile) {
     return (
-      <Alerta titulo="Nenhum perfil de emissão aplicável.">
-        Crie um perfil em{" "}
-        <Link className="font-medium underline" href="/perfis">
+      <Alert tone="warning" title="Falta um perfil de emissão.">
+        Crie um em{" "}
+        <Link className="font-medium underline underline-offset-2" href="/perfis">
           Perfis de emissão
         </Link>{" "}
-        e marque como padrão do escritório, ou escolha um para esta empresa.
-      </Alerta>
+        e marque como padrão do escritório, ou escolha um para esta empresa em Emissão.
+      </Alert>
     );
   }
 
   return (
-    <FormularioNota
-      empresaId={id}
-      perfis={perfis.map((p) => ({ id: p.id!, nome: p.nome }))}
-      perfilAplicado={{ nome: aplicado.nome, origem: perfilEmpresa ? "da empresa" : "padrão do escritório" }}
-      ambiente={configuracao.ambiente ?? "HOMOLOGACAO"}
-      proximoNumero={configuracao.proximoNumero ?? 1}
-      serie={configuracao.serie ?? 1}
-    />
+    <div className="space-y-6">
+      {certificate?.expired && (
+        <Alert tone="warning" title="O certificado digital desta empresa venceu.">
+          A SEFAZ vai recusar a nota.{" "}
+          <Link className="font-medium underline underline-offset-2" href={`/empresas/${id}/emissao`}>
+            Trocar certificado
+          </Link>
+        </Alert>
+      )}
+      <InvoiceForm
+        companyId={id}
+        simplified={company.regime === "SIMPLIFIED"}
+        profiles={profiles}
+        appliedProfile={profile}
+        profileOrigin={companyProfile ? "da empresa" : "padrão do escritório"}
+        production={settings.environment === "PRODUCTION"}
+        nextNumber={settings.nextNumber ?? 1}
+        series={settings.series ?? 1}
+      />
+    </div>
   );
 }

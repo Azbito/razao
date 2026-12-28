@@ -1,32 +1,30 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { api, dados } from "@/lib/api/client";
-import { Carregando, Titulo } from "@/components/ui";
-import { FormularioPerfil } from "../formulario-perfil";
+import { api, load } from "@/lib/api/client";
+import { currentUser } from "@/lib/session";
+import { BackLink, Loading, PageTitle } from "@/components/ui";
+import { ProfileForm } from "../profile-form";
 
 export const metadata: Metadata = { title: "Perfil de emissão" };
 
-export default function EditarPerfil({ params }: PageProps<"/perfis/[id]">) {
+export default function EditProfile(props: PageProps<"/perfis/[id]">) {
   return (
     <div className="space-y-6">
-      <Link href="/perfis" className="text-xs text-stone-500 hover:text-stone-800">
-        ← Perfis de emissão
-      </Link>
-      <Suspense fallback={<Carregando linhas={6} />}>
-        <Conteudo params={params} />
+      <BackLink href="/perfis">Perfis de emissão</BackLink>
+      <Suspense fallback={<Loading rows={6} />}>
+        <Content {...props} />
       </Suspense>
     </div>
   );
 }
 
-async function Conteudo({ params }: { params: PageProps<"/perfis/[id]">["params"] }) {
-  const { id } = await params;
-  const perfil = dados(await (await api()).GET("/api/invoice-profiles/{id}", { params: { path: { id } } }));
+async function Content({ params }: PageProps<"/perfis/[id]">) {
+  const [{ id }, user, client] = await Promise.all([params, currentUser(), api()]);
+  const profile = load(await client.GET("/api/invoice-profiles/{id}", { params: { path: { id } } }));
   return (
     <>
-      <Titulo subtitulo="Notas já emitidas não mudam.">{perfil.nome}</Titulo>
-      <FormularioPerfil id={id} atual={perfil} />
+      <PageTitle subtitle="A mudança vale para as próximas notas. As já emitidas não mudam.">{profile.name}</PageTitle>
+      <ProfileForm id={id} current={profile} readOnly={!user?.writes("INVOICING")} />
     </>
   );
 }

@@ -1,52 +1,31 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { cadastrarEmpresa } from "./acoes";
-import { BotaoEnviar, ResultadoAcao } from "@/components/formulario";
-import { Botao, Campo, Entrada, Selecao } from "@/components/ui";
-import { UFS } from "@/lib/ufs";
+import { useState } from "react";
+import { createCompany } from "./actions";
+import { CompanyFields } from "./company-fields";
+import { ActionResult, Form, SubmitButton, useAction } from "@/components/form";
+import { Button, Field, Input } from "@/components/ui";
 
-export function NovaEmpresa() {
-  const [aberto, setAberto] = useState(false);
-  const [estado, acao] = useActionState(cadastrarEmpresa, null);
-  const erros = estado && !estado.ok ? estado.campos : undefined;
+export function NewCompany() {
+  const [open, setOpen] = useState(false);
+  const { state, action, errors } = useAction(createCompany);
 
-  if (!aberto) {
-    return <Botao onClick={() => setAberto(true)}>Nova empresa</Botao>;
-  }
+  if (!open) return <Button onClick={() => setOpen(true)}>Nova empresa</Button>;
   return (
-    <form action={acao} className="grid gap-4 rounded-lg border border-stone-200 bg-white p-5 sm:grid-cols-6">
-      <Campo rotulo="CNPJ" erro={erros?.cnpj} ajuda="Numérico ou alfanumérico" className="sm:col-span-2">
-        <Entrada name="cnpj" required placeholder="12.ABC.345/01DE-35" autoComplete="off" />
-      </Campo>
-      <Campo rotulo="Razão social" erro={erros?.razaoSocial} className="sm:col-span-4">
-        <Entrada name="razaoSocial" required maxLength={150} />
-      </Campo>
-      <Campo rotulo="UF" erro={erros?.uf}>
-        <Selecao name="uf" defaultValue="SP">
-          {UFS.map((uf) => (
-            <option key={uf}>{uf}</option>
-          ))}
-        </Selecao>
-      </Campo>
-      <Campo rotulo="Município (código IBGE)" erro={erros?.municipioIbge} className="sm:col-span-2">
-        <Entrada name="municipioIbge" required inputMode="numeric" pattern="\d{7}" placeholder="3554003" />
-      </Campo>
-      <Campo rotulo="Regime" erro={erros?.regime} className="sm:col-span-3">
-        <Selecao name="regime" defaultValue="REGULAR">
-          <option value="REGULAR">Regime regular (Lucro Real/Presumido)</option>
-          <option value="SIMPLES_NACIONAL">Simples Nacional</option>
-        </Selecao>
-      </Campo>
+    <Form action={action} className="grid gap-4 rounded-card border border-line bg-surface p-5 sm:grid-cols-6">
+      <Field label="CNPJ" error={errors?.taxId} hint="Numérico ou alfanumérico" className="sm:col-span-2">
+        <Input name="taxId" required placeholder="12.ABC.345/01DE-35" autoComplete="off" autoFocus />
+      </Field>
+      <CompanyFields errors={errors} />
       <div className="flex flex-col gap-3 sm:col-span-6">
-        <ResultadoAcao estado={estado} />
+        <ActionResult state={state} />
         <div className="flex gap-2">
-          <BotaoEnviar pendente="Cadastrando…">Cadastrar</BotaoEnviar>
-          <Botao type="button" variante="fantasma" onClick={() => setAberto(false)}>
+          <SubmitButton pendingLabel="Cadastrando…">Cadastrar empresa</SubmitButton>
+          <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancelar
-          </Botao>
+          </Button>
         </div>
       </div>
-    </form>
+    </Form>
   );
 }

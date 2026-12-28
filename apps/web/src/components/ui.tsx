@@ -1,23 +1,80 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(" ");
 
-const variantes = {
-  primario: "bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-emerald-700/50",
-  secundario: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 disabled:opacity-50",
-  perigo: "border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50",
-  fantasma: "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+const buttonVariants = {
+  primary: "bg-accent text-on-accent enabled:hover:bg-accent-strong [a&]:hover:bg-accent-strong",
+  secondary: "border border-line-strong text-ink enabled:hover:bg-raised [a&]:hover:bg-raised",
+  danger: "border border-danger/50 text-danger enabled:hover:bg-danger-soft",
+  ghost: "text-muted enabled:hover:bg-raised enabled:hover:text-ink [a&]:hover:bg-raised [a&]:hover:text-ink",
 };
 
-type Variante = keyof typeof variantes;
+type ButtonVariant = keyof typeof buttonVariants;
 
-export function Botao({ variante = "primario", className, ...props }: ComponentProps<"button"> & { variante?: Variante }) {
+const buttonShape =
+  "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50";
+
+export function Button({ variant = "primary", className, ...props }: ComponentProps<"button"> & { variant?: ButtonVariant }) {
+  return <button className={cx(buttonShape, buttonVariants[variant], className)} {...props} />;
+}
+
+export function LinkButton({ variant = "primary", className, ...props }: ComponentProps<typeof Link> & { variant?: ButtonVariant }) {
+  return <Link className={cx(buttonShape, buttonVariants[variant], className)} {...props} />;
+}
+
+/** Download de arquivo: navegação comum, porque o Link do Next tentaria abrir a resposta como tela. */
+export function DownloadLink({ className, ...props }: ComponentProps<"a">) {
+  return <a className={cx("text-sm font-medium text-link underline-offset-4 hover:underline", className)} {...props} />;
+}
+
+export function BackLink({ className, children, ...props }: ComponentProps<typeof Link>) {
   return (
-    <button
+    <Link className={cx("inline-block text-xs text-muted hover:text-ink", className)} {...props}>
+      ← {children}
+    </Link>
+  );
+}
+
+export function Field({
+  label,
+  error,
+  hint,
+  className,
+  children,
+  htmlFor,
+}: {
+  /** Quando o controle não é o primeiro elemento clicável dentro do rótulo. */
+  htmlFor?: string;
+  label: string;
+  error?: string;
+  hint?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label htmlFor={htmlFor} className={cx("group/field flex min-w-0 flex-col gap-1 text-sm", className)} data-invalid={error ? true : undefined}>
+      <span className="font-medium text-ink">{label}</span>
+      {children}
+      {error ? <span className="text-xs text-danger">{error}</span> : hint ? <span className="text-xs text-muted">{hint}</span> : null}
+    </label>
+  );
+}
+
+export const inputStyle =
+  "w-full min-w-0 rounded-field border border-line-strong bg-field px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/25 disabled:cursor-not-allowed disabled:opacity-60 group-data-invalid/field:border-danger";
+
+export function Input({ className, ...props }: ComponentProps<"input">) {
+  return <input className={cx(inputStyle, className)} {...props} />;
+}
+
+export function FileInput({ className, ...props }: Omit<ComponentProps<"input">, "type">) {
+  return (
+    <input
+      type="file"
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed",
-        variantes[variante],
+        inputStyle,
+        "py-1.5 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-raised file:px-3 file:py-1 file:text-xs file:font-semibold file:text-ink hover:file:bg-raised-strong",
         className,
       )}
       {...props}
@@ -25,59 +82,29 @@ export function Botao({ variante = "primario", className, ...props }: ComponentP
   );
 }
 
-export function LinkBotao({ variante = "primario", className, ...props }: ComponentProps<typeof Link> & { variante?: Variante }) {
-  return (
-    <Link
-      className={cx("inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors", variantes[variante], className)}
-      {...props}
-    />
-  );
+export function TextArea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cx(inputStyle, "min-h-20", className)} {...props} />;
 }
 
-export function Campo({
-  rotulo,
-  erro,
-  ajuda,
-  className,
-  children,
-}: {
-  rotulo: string;
-  erro?: string;
-  ajuda?: string;
-  className?: string;
-  children: ReactNode;
-}) {
+export function Checkbox({ label, hint, className, ...props }: Omit<ComponentProps<"input">, "type"> & { label: ReactNode; hint?: ReactNode }) {
   return (
-    <label className={cx("flex flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-stone-700">{rotulo}</span>
-      {children}
-      {erro ? <span className="text-xs text-red-700">{erro}</span> : ajuda ? <span className="text-xs text-stone-500">{ajuda}</span> : null}
+    <label className={cx("flex items-start gap-2 text-sm", className)}>
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-link" {...props} />
+      <span>
+        {label}
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
+      </span>
     </label>
   );
 }
 
-const estiloEntrada =
-  "rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/15 aria-invalid:border-red-400";
-
-export function Entrada({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cx(estiloEntrada, className)} {...props} />;
-}
-
-export function Selecao({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cx(estiloEntrada, "pr-8", className)} {...props} />;
-}
-
-export function AreaTexto({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cx(estiloEntrada, "min-h-20", className)} {...props} />;
-}
-
-export function Cartao({ titulo, acoes, children, className }: { titulo?: ReactNode; acoes?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-lg border border-stone-200 bg-white", className)}>
-      {(titulo || acoes) && (
-        <header className="flex items-center justify-between gap-4 border-b border-stone-200 px-5 py-3">
-          <h2 className="text-sm font-semibold text-stone-900">{titulo}</h2>
-          {acoes}
+    <section className={cx("rounded-card border border-line bg-surface", className)}>
+      {(title || actions) && (
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3">
+          <h2 className="text-sm font-semibold text-ink">{title}</h2>
+          {actions}
         </header>
       )}
       <div className="p-5">{children}</div>
@@ -85,62 +112,132 @@ export function Cartao({ titulo, acoes, children, className }: { titulo?: ReactN
   );
 }
 
-export function Tabela({ children }: { children: ReactNode }) {
+const tableStyle =
+  "w-full text-left text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted [&_thead]:bg-well [&_tbody_tr]:border-t [&_tbody_tr]:border-line";
+
+/** `flush`: dentro de um cartão, sem a moldura própria. */
+export function Table({ children, flush }: { children: ReactNode; flush?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
-      <table className="w-full text-left text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-stone-500 [&_thead]:bg-stone-50 [&_tbody_tr]:border-t [&_tbody_tr]:border-stone-100">
-        {children}
-      </table>
+    // tabIndex: no celular a tabela rola para o lado, e quem usa teclado também precisa rolar.
+    // relative: segura os títulos escondidos aqui dentro; sem isso eles alargam a página inteira.
+    <div
+      tabIndex={0}
+      className={cx(
+        "relative overflow-x-auto",
+        flush ? "-mx-5 border-y border-line first:-mt-5 first:border-t-0" : "rounded-card border border-line bg-surface",
+      )}
+    >
+      <table className={tableStyle}>{children}</table>
     </div>
   );
 }
 
-const tons = {
-  verde: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-  ambar: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  cinza: "bg-stone-100 text-stone-700 ring-stone-500/20",
-  azul: "bg-sky-50 text-sky-800 ring-sky-600/20",
-  vermelho: "bg-red-50 text-red-800 ring-red-600/20",
+/** Coluna sem título à vista (ações, seleção): o leitor de tela ainda anuncia. */
+export function HiddenHeader({ children }: { children: ReactNode }) {
+  return (
+    <th scope="col">
+      <span className="sr-only">{children}</span>
+    </th>
+  );
+}
+
+const badgeTones = {
+  positive: "bg-positive-soft text-positive",
+  warning: "bg-warning-soft text-warning",
+  neutral: "bg-raised text-muted",
+  info: "bg-info-soft text-info",
+  danger: "bg-danger-soft text-danger",
 };
 
-export function Selo({ tom = "cinza", children }: { tom?: keyof typeof tons; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", tons[tom])}>{children}</span>;
+export type BadgeTone = keyof typeof badgeTones;
+
+export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
+  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", badgeTones[tone])}>{children}</span>;
 }
 
-export function Alerta({ tom = "erro", titulo, children }: { tom?: "erro" | "sucesso" | "info"; titulo?: ReactNode; children?: ReactNode }) {
-  const estilo = { erro: "border-red-200 bg-red-50 text-red-900", sucesso: "border-emerald-200 bg-emerald-50 text-emerald-900", info: "border-sky-200 bg-sky-50 text-sky-900" }[tom];
+const alertTones = {
+  danger: "bg-danger-soft text-danger",
+  positive: "bg-positive-soft text-positive",
+  warning: "bg-warning-soft text-warning",
+  info: "bg-info-soft text-info",
+};
+
+export function Alert({ tone = "danger", title, children }: { tone?: keyof typeof alertTones; title?: ReactNode; children?: ReactNode }) {
   return (
-    <div role={tom === "erro" ? "alert" : "status"} className={cx("rounded-md border px-4 py-3 text-sm", estilo)}>
-      {titulo && <p className="font-medium">{titulo}</p>}
-      {children && <div className={titulo ? "mt-1" : undefined}>{children}</div>}
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-notice px-4 py-3 text-sm", alertTones[tone])}>
+      {title && <p className="font-medium">{title}</p>}
+      {children && <div className={title ? "mt-1 max-w-[75ch]" : "max-w-[75ch]"}>{children}</div>}
     </div>
   );
 }
 
-export function Vazio({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-stone-300 px-6 py-10 text-center text-sm text-stone-500">{children}</p>;
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-line-strong px-6 py-10 text-center text-sm text-muted">
+      <p className="max-w-[60ch]">{children}</p>
+      {action}
+    </div>
+  );
 }
 
-export function Titulo({ children, subtitulo, acoes }: { children: ReactNode; subtitulo?: ReactNode; acoes?: ReactNode }) {
+export function PageTitle({ children, subtitle, actions }: { children: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-stone-900">{children}</h1>
-        {subtitulo && <p className="mt-1 text-sm text-stone-500">{subtitulo}</p>}
+        <h1 className="text-2xl tracking-[-0.025em] text-ink">{children}</h1>
+        {subtitle && <p className="mt-1 max-w-[75ch] text-sm text-muted">{subtitle}</p>}
       </div>
-      {acoes && <div className="flex gap-2">{acoes}</div>}
+      {actions && <div className="flex gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Carregando({ linhas = 3 }: { linhas?: number }) {
+/** Título de uma tela que já está dentro da empresa: o h1 é o nome dela. */
+export function SectionTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Carregando">
-      {Array.from({ length: linhas }, (_, i) => (
-        <div key={i} className="h-10 animate-pulse rounded-md bg-stone-200/70" />
+    <div>
+      <h2 className="text-base font-semibold">{children}</h2>
+      {subtitle && <p className="mt-1 max-w-[75ch] text-sm text-muted">{subtitle}</p>}
+    </div>
+  );
+}
+
+export function Loading({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" role="status" aria-label="Carregando">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="h-10 animate-pulse rounded-field bg-raised motion-reduce:animate-none" />
       ))}
     </div>
   );
 }
 
-export { cx };
+/** Rótulo e valor em colunas, para o topo das telas de detalhe. */
+export function Facts({ children }: { children: ReactNode }) {
+  return <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">{children}</dl>;
+}
+
+export function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={wide ? "sm:col-span-2" : undefined}>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="tabular mt-0.5 break-words text-ink">{children}</dd>
+    </div>
+  );
+}
+
+/** Rótulo à esquerda e valor à direita. `strong` é o resultado da conta. */
+export function AmountRow({ label, strong, tone, children }: { label: ReactNode; strong?: boolean; tone?: "positive"; children: ReactNode }) {
+  return (
+    <div
+      className={cx(
+        "flex items-baseline justify-between gap-4",
+        strong && "border-t border-line pt-2 font-semibold",
+        tone === "positive" && "text-positive",
+      )}
+    >
+      <dt className={strong || tone ? undefined : "text-muted"}>{label}</dt>
+      <dd className="tabular text-right">{children}</dd>
+    </div>
+  );
+}

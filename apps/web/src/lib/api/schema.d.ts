@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/chart-of-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plano de contas */
+        get: operations["journalEntry_chartOfAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Procurar município */
+        get: operations["city_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies": {
         parameters: {
             query?: never;
@@ -11,233 +45,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Listar empresas do escritório
-         * @description Papel: CONTADOR ou AUDITOR.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example [
-                         *       {
-                         *         "id": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *         "escritorioId": "0b0e7a1c-3f5d-4c8e-9a2b-1d6f4e8c7a01",
-                         *         "cnpj": "12ABC34501DE35",
-                         *         "razaoSocial": "Mercadinho Tatuí Ltda",
-                         *         "uf": "SP",
-                         *         "municipioIbge": 3554003,
-                         *         "regime": "REGULAR",
-                         *         "possuiLogo": true
-                         *       }
-                         *     ]
-                         */
-                        "application/json": components["schemas"]["Empresa"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Empresas do escritório */
+        get: operations["company_list"];
         put?: never;
-        /**
-         * Cadastrar empresa
-         * @description Papel: CONTADOR. Aceita CNPJ numérico ou alfanumérico (IN RFB 2.229/2024), com ou sem máscara.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "cnpj": "12.ABC.345/01DE-35",
-                     *       "razaoSocial": "Mercadinho Tatuí Ltda",
-                     *       "uf": "SP",
-                     *       "municipioIbge": 3554003,
-                     *       "regime": "REGULAR"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NovaEmpresa"];
-                };
-            };
-            responses: {
-                /** @description Criada */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "escritorioId": "0b0e7a1c-3f5d-4c8e-9a2b-1d6f4e8c7a01",
-                         *       "cnpj": "12ABC34501DE35",
-                         *       "razaoSocial": "Mercadinho Tatuí Ltda",
-                         *       "uf": "SP",
-                         *       "municipioIbge": 3554003,
-                         *       "regime": "REGULAR",
-                         *       "possuiLogo": true
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Empresa"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Cadastrar empresa */
+        post: operations["company_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/companies/{id}": {
+    "/api/companies/{companyId}/audit": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Buscar empresa */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "escritorioId": "0b0e7a1c-3f5d-4c8e-9a2b-1d6f4e8c7a01",
-                         *       "cnpj": "12ABC34501DE35",
-                         *       "razaoSocial": "Mercadinho Tatuí Ltda",
-                         *       "uf": "SP",
-                         *       "municipioIbge": 3554003,
-                         *       "regime": "REGULAR",
-                         *       "possuiLogo": true
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Empresa"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Alterações da empresa */
+        get: operations["audit_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -246,225 +73,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/companies/{companyId}/logo": {
+    "/api/companies/{companyId}/authority-comparison": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * URL para exibir o logo
-         * @description Bucket privado: devolve URL assinada válida por 10 minutos. Com domínio público no R2, devolve a URL da CDN.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Logo"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        /**
-         * Enviar logo (vai para o Cloudflare R2)
-         * @description Papel: CONTADOR. multipart/form-data com o campo `file`. PNG, JPEG ou WebP até 2 MB, detectados pelos bytes do arquivo (a extensão é ignorada; SVG é recusado). Substitui o logo anterior, que é apagado do bucket.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "multipart/form-data": {
-                        /** Format: binary */
-                        file: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "url": "https://ACCOUNT_ID.r2.cloudflarestorage.com/razao-imagens/escritorios/0b0e.../empresas/7f3c.../logo-5d1e....png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=600&...",
-                         *       "expiraEm": "2027-03-10T13:10:00Z",
-                         *       "contentType": "image/png",
-                         *       "tamanhoBytes": 48213
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Logo"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Arquivo maior que o limite do multipart */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Calculadora da Receita ou SEFAZ indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Conferir notas com o extrato da Receita */
+        get: operations["statementCheck_compare"];
+        put?: never;
         post?: never;
-        /**
-         * Remover logo
-         * @description Papel: CONTADOR. Apaga a referência e o objeto no bucket.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Removido */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/authority-credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        /** Credencial da empresa na Receita */
+        get: operations["authority_credential"];
+        /** Guardar credencial da Receita */
+        put: operations["authority_save"];
+        post?: never;
+        /** Remover credencial da Receita */
+        delete: operations["authority_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/authority-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Últimos pedidos à Receita */
+        get: operations["authority_recent"];
+        put?: never;
+        /** Pedir extrato ou DARF à Receita */
+        post: operations["authority_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Certificado A1 da empresa */
+        get: operations["certificate_find"];
+        /** Guardar certificado A1 */
+        put: operations["certificate_save"];
+        post?: never;
+        /** Remover certificado A1 */
+        delete: operations["certificate_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/credit-confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar crédito de compras */
+        post: operations["taxDocument_confirmCredits"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -477,603 +170,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar documentos da competência */
-        get: {
-            parameters: {
-                query: {
-                    /**
-                     * @description Competência AAAA-MM
-                     * @example 2027-03
-                     */
-                    period: string;
-                };
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Documento"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Documentos do mês */
+        get: operations["taxDocument_list"];
         put?: never;
-        /**
-         * Registrar NF-e (calcula CBS/IBS/IS na calculadora da Receita)
-         * @description Papel: CONTADOR. O sistema chama `POST /api/calculadora/regime-geral` da calculadora oficial, grava o documento com os tributos por item (com memória de cálculo) e publica `DocumentoFiscalRegistrado`. A partir de 2027, se o item não informar `aliquotas`, usa as alíquotas padrão configuradas e o cálculo vem marcado como simulado.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "tipo": "SAIDA",
-                     *       "modelo": "55",
-                     *       "numero": "1001",
-                     *       "emitidoEm": "2027-03-10T10:00:00-03:00",
-                     *       "itens": [
-                     *         {
-                     *           "descricao": "Arroz tipo 1",
-                     *           "ncm": "10063021",
-                     *           "cst": "200",
-                     *           "cClassTrib": "200003",
-                     *           "quantidade": 20,
-                     *           "unidade": "KG",
-                     *           "valor": 100
-                     *         },
-                     *         {
-                     *           "descricao": "Curso livre",
-                     *           "nbs": "122011200",
-                     *           "cst": "200",
-                     *           "cClassTrib": "200028",
-                     *           "quantidade": 1,
-                     *           "unidade": "UN",
-                     *           "valor": 1200
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NovoDocumento"];
-                };
-            };
-            responses: {
-                /** @description Registrado */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "c41b8e22-0d3a-4c6e-8f5b-91a7e3d2c4b5",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "tipo": "SAIDA",
-                         *       "modelo": "55",
-                         *       "numero": "1001",
-                         *       "emitidoEm": "2027-03-10T10:00:00-03:00",
-                         *       "competencia": "2027-03",
-                         *       "valorOperacao": 1300,
-                         *       "cbs": 42.24,
-                         *       "ibsUf": 0.24,
-                         *       "ibsMunicipio": 0.24,
-                         *       "impostoSeletivo": 0,
-                         *       "valorTotal": 1342.72,
-                         *       "calculoSimulado": true,
-                         *       "itens": [
-                         *         {
-                         *           "numero": 1,
-                         *           "descricao": "Arroz tipo 1",
-                         *           "ncm": "10063021",
-                         *           "cst": "200",
-                         *           "cClassTrib": "200003",
-                         *           "quantidade": 20,
-                         *           "unidade": "KG",
-                         *           "valor": 100,
-                         *           "baseCalculo": 100,
-                         *           "aliquotaCbs": 0,
-                         *           "cbs": 0,
-                         *           "aliquotaIbsUf": 0,
-                         *           "ibsUf": 0,
-                         *           "aliquotaIbsMunicipio": 0,
-                         *           "ibsMunicipio": 0,
-                         *           "impostoSeletivo": 0,
-                         *           "memoriaCalculo": "CBS: Operação de consumo ... redução de 100%"
-                         *         },
-                         *         {
-                         *           "numero": 2,
-                         *           "descricao": "Curso livre",
-                         *           "nbs": "122011200",
-                         *           "cst": "200",
-                         *           "cClassTrib": "200028",
-                         *           "quantidade": 1,
-                         *           "unidade": "UN",
-                         *           "valor": 1200,
-                         *           "baseCalculo": 1200,
-                         *           "aliquotaCbs": 3.52,
-                         *           "cbs": 42.24,
-                         *           "aliquotaIbsUf": 0.02,
-                         *           "ibsUf": 0.24,
-                         *           "aliquotaIbsMunicipio": 0.02,
-                         *           "ibsMunicipio": 0.24,
-                         *           "impostoSeletivo": 0,
-                         *           "memoriaCalculo": "CBS: Operação de consumo ... redução de 60.000000% na alíquota."
-                         *         }
-                         *       ]
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Documento"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Registro duplicado */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio ou rejeição da calculadora */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "type": "https://razao.azbito.dev/erros/FIS-002",
-                         *       "title": "Regra de negócio violada",
-                         *       "status": 422,
-                         *       "code": "FIS-002",
-                         *       "detail": "A Calculadora de Tributos da Receita Federal rejeitou a operação: NCM de código 02013000 não vinculada à Classificação Tributária de código 200035 (CBS e IBS)"
-                         *     }
-                         */
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Calculadora da Receita ou SEFAZ indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Registrar documento */
+        post: operations["taxDocument_register"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/documents/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Detalhar documento com itens e memória de cálculo */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID do documento */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "c41b8e22-0d3a-4c6e-8f5b-91a7e3d2c4b5",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "tipo": "SAIDA",
-                         *       "modelo": "55",
-                         *       "numero": "1001",
-                         *       "emitidoEm": "2027-03-10T10:00:00-03:00",
-                         *       "competencia": "2027-03",
-                         *       "valorOperacao": 1300,
-                         *       "cbs": 42.24,
-                         *       "ibsUf": 0.24,
-                         *       "ibsMunicipio": 0.24,
-                         *       "impostoSeletivo": 0,
-                         *       "valorTotal": 1342.72,
-                         *       "calculoSimulado": true,
-                         *       "itens": [
-                         *         {
-                         *           "numero": 1,
-                         *           "descricao": "Arroz tipo 1",
-                         *           "ncm": "10063021",
-                         *           "cst": "200",
-                         *           "cClassTrib": "200003",
-                         *           "quantidade": 20,
-                         *           "unidade": "KG",
-                         *           "valor": 100,
-                         *           "baseCalculo": 100,
-                         *           "aliquotaCbs": 0,
-                         *           "cbs": 0,
-                         *           "aliquotaIbsUf": 0,
-                         *           "ibsUf": 0,
-                         *           "aliquotaIbsMunicipio": 0,
-                         *           "ibsMunicipio": 0,
-                         *           "impostoSeletivo": 0,
-                         *           "memoriaCalculo": "CBS: Operação de consumo ... redução de 100%"
-                         *         },
-                         *         {
-                         *           "numero": 2,
-                         *           "descricao": "Curso livre",
-                         *           "nbs": "122011200",
-                         *           "cst": "200",
-                         *           "cClassTrib": "200028",
-                         *           "quantidade": 1,
-                         *           "unidade": "UN",
-                         *           "valor": 1200,
-                         *           "baseCalculo": 1200,
-                         *           "aliquotaCbs": 3.52,
-                         *           "cbs": 42.24,
-                         *           "aliquotaIbsUf": 0.02,
-                         *           "ibsUf": 0.24,
-                         *           "aliquotaIbsMunicipio": 0.02,
-                         *           "ibsMunicipio": 0.24,
-                         *           "impostoSeletivo": 0,
-                         *           "memoriaCalculo": "CBS: Operação de consumo ... redução de 60.000000% na alíquota."
-                         *         }
-                         *       ]
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Documento"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/companies/{companyId}/journal-entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar lançamentos do período */
-        get: {
-            parameters: {
-                query: {
-                    /**
-                     * @description Data inicial
-                     * @example 2027-03-01
-                     */
-                    from: string;
-                    /**
-                     * @description Data final
-                     * @example 2027-03-31
-                     */
-                    to: string;
-                };
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example [
-                         *       {
-                         *         "id": "e9b1...",
-                         *         "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *         "data": "2027-03-10",
-                         *         "historico": "Venda NF 1001",
-                         *         "origem": "DOCUMENTO_FISCAL",
-                         *         "origemId": "c41b8e22-0d3a-4c6e-8f5b-91a7e3d2c4b5",
-                         *         "partidas": [
-                         *           {
-                         *             "conta": "1.1.2.01",
-                         *             "tipo": "D",
-                         *             "valor": 1342.72
-                         *           },
-                         *           {
-                         *             "conta": "3.1.1.01",
-                         *             "tipo": "C",
-                         *             "valor": 1300
-                         *           },
-                         *           {
-                         *             "conta": "2.1.3.01",
-                         *             "tipo": "C",
-                         *             "valor": 42.24
-                         *           },
-                         *           {
-                         *             "conta": "2.1.3.02",
-                         *             "tipo": "C",
-                         *             "valor": 0.48
-                         *           }
-                         *         ]
-                         *       }
-                         *     ]
-                         */
-                        "application/json": components["schemas"]["Lancamento"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Lançamento manual
-         * @description Papel: CONTADOR. Débitos devem igualar créditos (validado na aplicação e por trigger no banco). Só contas analíticas.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "data": "2027-03-02",
-                     *       "historico": "Integralização de capital",
-                     *       "partidas": [
-                     *         {
-                     *           "conta": "1.1.1.02",
-                     *           "tipo": "D",
-                     *           "valor": 10000
-                     *         },
-                     *         {
-                     *           "conta": "2.3.1.01",
-                     *           "tipo": "C",
-                     *           "valor": 10000
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NovoLancamento"];
-                };
-            };
-            responses: {
-                /** @description Criado */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Lancamento"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/journal-entries/{id}/reversal": {
+    "/api/companies/{companyId}/documents/import": {
         parameters: {
             query?: never;
             header?: never;
@@ -1082,877 +190,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Estornar lançamento
-         * @description Gera o lançamento inverso. O original não é alterado (o banco nega UPDATE/DELETE). Um estorno por lançamento; estorno não pode ser estornado.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID do lançamento */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "data": "2027-03-03",
-                     *       "motivo": "valor errado"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["Estorno"];
-                };
-            };
-            responses: {
-                /** @description Criado */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Lancamento"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Importar XML de notas e de cancelamentos */
+        post: operations["taxDocument_importXml"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/companies/{companyId}/trial-balance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Balancete de verificação */
-        get: {
-            parameters: {
-                query: {
-                    /**
-                     * @description Data inicial
-                     * @example 2027-03-01
-                     */
-                    from: string;
-                    /**
-                     * @description Data final
-                     * @example 2027-03-31
-                     */
-                    to: string;
-                };
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "inicio": "2027-03-01",
-                         *       "fim": "2027-03-31",
-                         *       "contas": [
-                         *         {
-                         *           "conta": "1.1.2.01",
-                         *           "nome": "Clientes",
-                         *           "natureza": "DEVEDORA",
-                         *           "saldoAnterior": 0,
-                         *           "debitos": 1342.72,
-                         *           "creditos": 0,
-                         *           "saldoFinal": 1342.72
-                         *         },
-                         *         {
-                         *           "conta": "1.1.4.01",
-                         *           "nome": "CBS a recuperar",
-                         *           "natureza": "DEVEDORA",
-                         *           "saldoAnterior": 0,
-                         *           "debitos": 264,
-                         *           "creditos": 0,
-                         *           "saldoFinal": 264
-                         *         },
-                         *         {
-                         *           "conta": "2.1.3.01",
-                         *           "nome": "CBS a recolher",
-                         *           "natureza": "CREDORA",
-                         *           "saldoAnterior": 0,
-                         *           "debitos": 0,
-                         *           "creditos": 42.24,
-                         *           "saldoFinal": 42.24
-                         *         }
-                         *       ],
-                         *       "totalDebitos": 4609.72,
-                         *       "totalCreditos": 4609.72,
-                         *       "balanceado": true
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Balancete"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/error-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Catálogo de códigos de erro
-         * @description Público. Mensagens no idioma do Accept-Language, com marcadores {0}, {1}...
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example [
-                         *       {
-                         *         "code": "CTB-002",
-                         *         "status": 422,
-                         *         "title": "Business rule violated",
-                         *         "message": "Entries do not balance: debits {0}, credits {1}."
-                         *       }
-                         *     ]
-                         */
-                        "application/json": components["schemas"]["ItemCatalogo"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/chart-of-accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Plano de contas referencial */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example [
-                         *       {
-                         *         "codigo": "1.1.4.01",
-                         *         "nome": "CBS a recuperar",
-                         *         "grupo": "ATIVO",
-                         *         "natureza": "DEVEDORA",
-                         *         "analitica": true
-                         *       }
-                         *     ]
-                         */
-                        "application/json": components["schemas"]["Conta"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/companies/{companyId}/tax-periods/{period}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Consultar apuração da competência
-         * @description Atualizada de forma assíncrona a cada documento registrado.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                    /**
-                     * @description Competência AAAA-MM
-                     * @example 2027-03
-                     */
-                    period: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "a1d2c3b4-0000-4000-8000-000000000001",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "competencia": "2027-03",
-                         *       "status": "ABERTA",
-                         *       "quantidadeDocumentos": 2,
-                         *       "debitoCbs": 42.24,
-                         *       "creditoCbs": 264,
-                         *       "creditoAnteriorCbs": 0,
-                         *       "cbsARecolher": 0,
-                         *       "saldoCredorCbs": 221.76,
-                         *       "debitoIbs": 0.48,
-                         *       "creditoIbs": 3,
-                         *       "creditoAnteriorIbs": 0,
-                         *       "ibsARecolher": 0,
-                         *       "saldoCredorIbs": 2.52,
-                         *       "impostoSeletivo": 0,
-                         *       "fechadaEm": null
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Apuracao"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoice-profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Listar perfis do escritório */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Perfil"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Criar perfil de emissão
-         * @description Papel: CONTADOR. Configurado uma vez no escritório e usado por várias empresas. Campos omitidos usam o padrão: finalidade 1, presenca 9, modalidadeFrete 9, formaPagamento 15 (boleto), unidade UN, origem 0, IBS/CBS CST 000 / cClassTrib 000001. `padraoDoEscritorio: true` desmarca o padrão anterior.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "nome": "Venda de mercadoria - Lucro Presumido SP",
-                     *       "padraoDoEscritorio": true,
-                     *       "naturezaOperacao": "Venda de mercadoria",
-                     *       "cfopInterno": "5102",
-                     *       "cfopInterestadual": "6102",
-                     *       "icms": {
-                     *         "cst": "00",
-                     *         "aliquotaInterna": 18,
-                     *         "aliquotaInterestadual": 12
-                     *       },
-                     *       "pis": {
-                     *         "cst": "01",
-                     *         "aliquota": 0.65
-                     *       },
-                     *       "cofins": {
-                     *         "cst": "01",
-                     *         "aliquota": 3
-                     *       },
-                     *       "ibsCbs": {
-                     *         "cst": "000",
-                     *         "cClassTrib": "000001"
-                     *       },
-                     *       "informacoesComplementares": "Empresa optante pelo Lucro Presumido"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DadosPerfil"];
-                };
-            };
-            responses: {
-                /** @description Criado */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "5d1e9c2a-7b3f-4e8d-a6c1-0f2b9e8d7c61",
-                         *       "nome": "Venda de mercadoria - Lucro Presumido SP",
-                         *       "padraoDoEscritorio": true,
-                         *       "naturezaOperacao": "Venda de mercadoria",
-                         *       "cfopInterno": "5102",
-                         *       "cfopInterestadual": "6102",
-                         *       "icms": {
-                         *         "cst": "00",
-                         *         "aliquotaInterna": 18,
-                         *         "aliquotaInterestadual": 12
-                         *       },
-                         *       "pis": {
-                         *         "cst": "01",
-                         *         "aliquota": 0.65
-                         *       },
-                         *       "cofins": {
-                         *         "cst": "01",
-                         *         "aliquota": 3
-                         *       },
-                         *       "ibsCbs": {
-                         *         "cst": "000",
-                         *         "cClassTrib": "000001"
-                         *       },
-                         *       "informacoesComplementares": "Empresa optante pelo Lucro Presumido",
-                         *       "finalidade": 1,
-                         *       "consumidorFinal": false,
-                         *       "presenca": "9",
-                         *       "modalidadeFrete": "9",
-                         *       "formaPagamento": "15",
-                         *       "unidadePadrao": "UN",
-                         *       "origemMercadoria": 0
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Perfil"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Registro duplicado */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invoice-profiles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Buscar perfil */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID do perfil */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "5d1e9c2a-7b3f-4e8d-a6c1-0f2b9e8d7c61",
-                         *       "nome": "Venda de mercadoria - Lucro Presumido SP",
-                         *       "padraoDoEscritorio": true,
-                         *       "naturezaOperacao": "Venda de mercadoria",
-                         *       "cfopInterno": "5102",
-                         *       "cfopInterestadual": "6102",
-                         *       "icms": {
-                         *         "cst": "00",
-                         *         "aliquotaInterna": 18,
-                         *         "aliquotaInterestadual": 12
-                         *       },
-                         *       "pis": {
-                         *         "cst": "01",
-                         *         "aliquota": 0.65
-                         *       },
-                         *       "cofins": {
-                         *         "cst": "01",
-                         *         "aliquota": 3
-                         *       },
-                         *       "ibsCbs": {
-                         *         "cst": "000",
-                         *         "cClassTrib": "000001"
-                         *       },
-                         *       "informacoesComplementares": "Empresa optante pelo Lucro Presumido",
-                         *       "finalidade": 1,
-                         *       "consumidorFinal": false,
-                         *       "presenca": "9",
-                         *       "modalidadeFrete": "9",
-                         *       "formaPagamento": "15",
-                         *       "unidadePadrao": "UN",
-                         *       "origemMercadoria": 0
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Perfil"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        /**
-         * Atualizar perfil
-         * @description Papel: CONTADOR. Notas já emitidas não mudam.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID do perfil */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "nome": "Venda de mercadoria - Lucro Presumido SP",
-                     *       "padraoDoEscritorio": true,
-                     *       "naturezaOperacao": "Venda de mercadoria",
-                     *       "cfopInterno": "5102",
-                     *       "cfopInterestadual": "6102",
-                     *       "icms": {
-                     *         "cst": "00",
-                     *         "aliquotaInterna": 18,
-                     *         "aliquotaInterestadual": 12
-                     *       },
-                     *       "pis": {
-                     *         "cst": "01",
-                     *         "aliquota": 0.65
-                     *       },
-                     *       "cofins": {
-                     *         "cst": "01",
-                     *         "aliquota": 3
-                     *       },
-                     *       "ibsCbs": {
-                     *         "cst": "000",
-                     *         "cClassTrib": "000001"
-                     *       },
-                     *       "informacoesComplementares": "Empresa optante pelo Lucro Presumido"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DadosPerfil"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Perfil"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        /**
-         * Remover perfil
-         * @description Papel: CONTADOR. Recusado (EMI-008) se alguma empresa usa o perfil.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID do perfil */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Removido */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Registro duplicado */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1966,187 +206,28 @@ export interface paths {
             cookie?: never;
         };
         /** Dados de emissão da empresa */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "perfilPadraoId": null,
-                         *       "inscricaoEstadual": "123456789012",
-                         *       "endereco": {
-                         *         "logradouro": "Rua XV de Novembro",
-                         *         "numero": "100",
-                         *         "bairro": "Centro",
-                         *         "municipio": "Tatuí",
-                         *         "cep": "18270000",
-                         *         "complemento": null
-                         *       },
-                         *       "serie": 1,
-                         *       "proximoNumero": 1,
-                         *       "ambiente": "HOMOLOGACAO"
-                         *     }
-                         */
-                        "application/json": components["schemas"]["DadosConfiguracao"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
-        /**
-         * Criar ou substituir dados de emissão
-         * @description Papel: CONTADOR. UF e município IBGE vêm do cadastro da empresa. `proximoNumero` é opcional (migração de outro emissor) e não pode voltar para número já usado (EMI-009). Sem `perfilPadraoId`, vale o perfil padrão do escritório.
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "inscricaoEstadual": "123456789012",
-                     *       "serie": 1,
-                     *       "ambiente": "HOMOLOGACAO",
-                     *       "endereco": {
-                     *         "logradouro": "Rua XV de Novembro",
-                     *         "numero": "100",
-                     *         "bairro": "Centro",
-                     *         "municipio": "Tatuí",
-                     *         "cep": "18270000"
-                     *       }
-                     *     }
-                     */
-                    "application/json": components["schemas"]["DadosConfiguracao"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "perfilPadraoId": null,
-                         *       "inscricaoEstadual": "123456789012",
-                         *       "endereco": {
-                         *         "logradouro": "Rua XV de Novembro",
-                         *         "numero": "100",
-                         *         "bairro": "Centro",
-                         *         "municipio": "Tatuí",
-                         *         "cep": "18270000",
-                         *         "complemento": null
-                         *       },
-                         *       "serie": 1,
-                         *       "proximoNumero": 1,
-                         *       "ambiente": "HOMOLOGACAO"
-                         *     }
-                         */
-                        "application/json": components["schemas"]["DadosConfiguracao"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        get: operations["invoiceSettings_find"];
+        /** Mudar dados de emissão */
+        put: operations["invoiceSettings_save"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notas do mês */
+        get: operations["invoice_list"];
+        put?: never;
+        /** Emitir NF-e */
+        post: operations["invoice_issue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2162,428 +243,60 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Prévia: perfil aplicado e todos os tributos, sem numerar nem enviar
-         * @description Papel: CONTADOR. Chama a calculadora da Receita. Mostra CFOP escolhido (interno ou interestadual), ICMS, PIS, COFINS, CBS e IBS por item.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "destinatario": {
-                     *         "documento": "11.444.777/0001-61",
-                     *         "nome": "Atacado Curitiba Ltda",
-                     *         "endereco": {
-                     *           "logradouro": "Av. Sete de Setembro",
-                     *           "numero": "200",
-                     *           "bairro": "Centro",
-                     *           "municipioIbge": 4106902,
-                     *           "municipio": "Curitiba",
-                     *           "uf": "PR",
-                     *           "cep": "80010000"
-                     *         }
-                     *       },
-                     *       "itens": [
-                     *         {
-                     *           "codigo": "ARZ-01",
-                     *           "descricao": "Arroz tipo 1 5kg",
-                     *           "ncm": "10063021",
-                     *           "quantidade": 2,
-                     *           "valorUnitario": 600
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NovaNotaFiscal"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PreviaNota"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Calculadora da Receita ou SEFAZ indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Conferir a nota antes de emitir */
+        post: operations["invoice_preview"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/companies/{companyId}/invoices": {
+    "/api/companies/{companyId}/journal-entries": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Notas emitidas na competência */
-        get: {
-            parameters: {
-                query: {
-                    /**
-                     * @description Competência AAAA-MM
-                     * @example 2026-11
-                     */
-                    period: string;
-                };
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["NotaFiscal"][];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Lançamentos do período */
+        get: operations["journalEntry_list"];
         put?: never;
-        /**
-         * Emitir NF-e
-         * @description Papel: CONTADOR. Só destinatário e itens; o resto vem do perfil (pedido → empresa → padrão do escritório).
-         *
-         *     1. CBS/IBS na calculadora da Receita.
-         *     2. Numeração travada por empresa, XML 4.00 com grupo IBSCBS, assinatura XMLDSig.
-         *     3. Envio à SEFAZ (hoje simulada, homologação).
-         *     4. Autorizada: nota gravada, número avança e o documento de saída é registrado no fiscal (gera lançamento e apuração). Rejeitada: 422 EMI-004 com `cStat` em `details` e o número **não** é consumido.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    /**
-                     * @example {
-                     *       "destinatario": {
-                     *         "documento": "11.444.777/0001-61",
-                     *         "nome": "Atacado Curitiba Ltda",
-                     *         "endereco": {
-                     *           "logradouro": "Av. Sete de Setembro",
-                     *           "numero": "200",
-                     *           "bairro": "Centro",
-                     *           "municipioIbge": 4106902,
-                     *           "municipio": "Curitiba",
-                     *           "uf": "PR",
-                     *           "cep": "80010000"
-                     *         }
-                     *       },
-                     *       "itens": [
-                     *         {
-                     *           "codigo": "ARZ-01",
-                     *           "descricao": "Arroz tipo 1 5kg",
-                     *           "ncm": "10063021",
-                     *           "quantidade": 2,
-                     *           "valorUnitario": 600
-                     *         }
-                     *       ]
-                     *     }
-                     */
-                    "application/json": components["schemas"]["NovaNotaFiscal"];
-                };
-            };
-            responses: {
-                /** @description Autorizada */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "e8a4c1f0-3b2d-4c5e-9f6a-7b8c9d0e1f23",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "perfilId": "5d1e9c2a-7b3f-4e8d-a6c1-0f2b9e8d7c61",
-                         *       "documentoFiscalId": "c41b8e22-0d3a-4c6e-8f5b-91a7e3d2c4b5",
-                         *       "serie": 1,
-                         *       "numero": 1,
-                         *       "chaveAcesso": "35261112ABC34501DE35550010000000011834729101",
-                         *       "emitidaEm": "2026-11-29T10:15:00-03:00",
-                         *       "competencia": "2026-11",
-                         *       "ambiente": "HOMOLOGACAO",
-                         *       "status": "AUTORIZADA",
-                         *       "destinatario": {
-                         *         "documento": "11444777000161",
-                         *         "nome": "Atacado Curitiba Ltda"
-                         *       },
-                         *       "valorTotal": 1200,
-                         *       "cbs": 10.8,
-                         *       "ibs": 1.2,
-                         *       "protocolo": "135260000123456",
-                         *       "autorizadaEm": "2026-11-29T10:15:01-03:00"
-                         *     }
-                         */
-                        "application/json": components["schemas"]["NotaFiscal"];
-                    };
-                };
-                /** @description Entrada inválida (Bean Validation) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Calculadora da Receita ou SEFAZ indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Registrar lançamento manual */
+        post: operations["journalEntry_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/invoices/{id}": {
+    "/api/companies/{companyId}/logo": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Buscar nota emitida */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da nota */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "e8a4c1f0-3b2d-4c5e-9f6a-7b8c9d0e1f23",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "perfilId": "5d1e9c2a-7b3f-4e8d-a6c1-0f2b9e8d7c61",
-                         *       "documentoFiscalId": "c41b8e22-0d3a-4c6e-8f5b-91a7e3d2c4b5",
-                         *       "serie": 1,
-                         *       "numero": 1,
-                         *       "chaveAcesso": "35261112ABC34501DE35550010000000011834729101",
-                         *       "emitidaEm": "2026-11-29T10:15:00-03:00",
-                         *       "competencia": "2026-11",
-                         *       "ambiente": "HOMOLOGACAO",
-                         *       "status": "AUTORIZADA",
-                         *       "destinatario": {
-                         *         "documento": "11444777000161",
-                         *         "nome": "Atacado Curitiba Ltda"
-                         *       },
-                         *       "valorTotal": 1200,
-                         *       "cbs": 10.8,
-                         *       "ibs": 1.2,
-                         *       "protocolo": "135260000123456",
-                         *       "autorizadaEm": "2026-11-29T10:15:01-03:00"
-                         *     }
-                         */
-                        "application/json": components["schemas"]["NotaFiscal"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
+        /** Endereço do logo */
+        get: operations["logo_find"];
+        /** Trocar logo */
+        put: operations["logo_send"];
+        post?: never;
+        /** Remover logo */
+        delete: operations["logo_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/pending-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        /** Compras com crédito por confirmar */
+        get: operations["taxDocument_pendingCredits"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2592,70 +305,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invoices/{id}/xml": {
+    "/api/companies/{companyId}/sefaz-status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * XML autorizado (nfeProc)
-         * @description NF-e assinada + protocolo de autorização. É o arquivo que o cliente recebe e que se guarda por 5 anos.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da nota */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description nfeProc */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/xml": string;
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
+        /** Situação da SEFAZ do estado */
+        get: operations["invoice_sefazStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/service-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
+        /** NFS-e do mês */
+        get: operations["serviceInvoice_list"];
+        put?: never;
+        /** Emitir NFS-e */
+        post: operations["serviceInvoice_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/service-invoices/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Conferir a NFS-e antes de emitir */
+        post: operations["serviceInvoice_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/service-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dados de NFS-e da empresa */
+        get: operations["serviceSettings_find"];
+        /** Mudar dados de NFS-e */
+        put: operations["serviceSettings_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/simplified-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alíquotas do ano */
+        get: operations["simplifiedTax_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/simplified-rates/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Informar alíquotas do mês */
+        put: operations["simplifiedTax_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/tax-periods/{period}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Apuração do mês */
+        get: operations["taxPeriod_find"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2673,99 +435,613 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Fechar competência
-         * @description Papel: CONTADOR. Exige a competência anterior fechada. Publica `ApuracaoFechada`, que gera o lançamento de compensação entre tributo a recolher e a recuperar; o saldo credor passa para o mês seguinte.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    /** @description Idioma das mensagens de erro: pt-BR (padrão), en, es */
-                    "Accept-Language"?: "pt-BR" | "en" | "es";
-                };
-                path: {
-                    /** @description ID da empresa-cliente */
-                    companyId: string;
-                    /**
-                     * @description Competência AAAA-MM
-                     * @example 2027-03
-                     */
-                    period: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        /**
-                         * @example {
-                         *       "id": "a1d2c3b4-0000-4000-8000-000000000001",
-                         *       "empresaId": "7f3c2a10-5b1e-4f7a-9c11-2d8e6a4b9f01",
-                         *       "competencia": "2027-03",
-                         *       "status": "FECHADA",
-                         *       "quantidadeDocumentos": 2,
-                         *       "debitoCbs": 42.24,
-                         *       "creditoCbs": 264,
-                         *       "creditoAnteriorCbs": 0,
-                         *       "cbsARecolher": 0,
-                         *       "saldoCredorCbs": 221.76,
-                         *       "debitoIbs": 0.48,
-                         *       "creditoIbs": 3,
-                         *       "creditoAnteriorIbs": 0,
-                         *       "ibsARecolher": 0,
-                         *       "saldoCredorIbs": 2.52,
-                         *       "impostoSeletivo": 0,
-                         *       "fechadaEm": "2027-04-05T13:00:00Z"
-                         *     }
-                         */
-                        "application/json": components["schemas"]["Apuracao"];
-                    };
-                };
-                /** @description Sem token ou token inválido */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Papel sem permissão ou token sem escritório */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Não encontrado ou de outro escritório (RLS) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-                /** @description Regra de negócio violada */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problema"];
-                    };
-                };
-            };
-        };
+        /** Fechar o mês */
+        post: operations["taxPeriod_close"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/tax-periods/{period}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reabrir o último mês fechado */
+        post: operations["taxPeriod_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{companyId}/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Balancete do período */
+        get: operations["journalEntry_trialBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma empresa */
+        get: operations["company_find"];
+        /** Mudar cadastro da empresa */
+        put: operations["company_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um documento */
+        get: operations["taxDocument_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar documento */
+        post: operations["taxDocument_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}/credit-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desfazer confirmação de crédito */
+        delete: operations["taxDocument_undoCredit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** XML original importado */
+        get: operations["taxDocument_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/error-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todos os códigos, no idioma pedido */
+        get: operations["errorCatalog_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoice-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Perfis do escritório */
+        get: operations["invoiceProfile_list"];
+        put?: never;
+        /** Criar perfil */
+        post: operations["invoiceProfile_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoice-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um perfil */
+        get: operations["invoiceProfile_find"];
+        /** Mudar perfil */
+        put: operations["invoiceProfile_update"];
+        post?: never;
+        /** Remover perfil */
+        delete: operations["invoiceProfile_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma nota */
+        get: operations["invoice_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar nota */
+        post: operations["invoice_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar carta de correção */
+        post: operations["invoice_correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/danfe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DANFE em PDF */
+        get: operations["invoice_danfe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/events/{eventId}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** XML do cancelamento ou da carta de correção */
+        get: operations["invoice_eventXml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** XML autorizado */
+        get: operations["invoice_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um lançamento */
+        get: operations["journalEntry_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal-entries/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estornar lançamento */
+        post: operations["journalEntry_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem sou e o que posso fazer */
+        get: operations["me_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference/commodities/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nome oficial de um NCM */
+        get: operations["reference_commodity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference/services/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nome oficial de um NBS */
+        get: operations["reference_service"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference/tax-classifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Classificações tributárias (cClassTrib) da CBS e do IBS vigentes hoje */
+        get: operations["reference_classifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Procurar na lista nacional de serviços */
+        get: operations["serviceProfile_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-catalog/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um serviço da lista nacional */
+        get: operations["serviceProfile_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma NFS-e */
+        get: operations["serviceInvoice_find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-invoices/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar NFS-e */
+        post: operations["serviceInvoice_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-invoices/{id}/cancellation/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** XML do cancelamento da NFS-e */
+        get: operations["serviceInvoice_cancellationXml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-invoices/{id}/danfse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DANFSe em PDF */
+        get: operations["serviceInvoice_danfse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-invoices/{id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** XML da NFS-e */
+        get: operations["serviceInvoice_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Serviços do escritório */
+        get: operations["serviceProfile_list"];
+        put?: never;
+        /** Criar serviço */
+        post: operations["serviceProfile_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um serviço */
+        get: operations["serviceProfile_find"];
+        /** Mudar serviço */
+        put: operations["serviceProfile_update"];
+        post?: never;
+        /** Remover serviço */
+        delete: operations["serviceProfile_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pessoas do escritório */
+        get: operations["team_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/members/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Definir função e empresas de uma pessoa */
+        put: operations["team_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funções do escritório */
+        get: operations["team_roles"];
+        put?: never;
+        /** Criar função */
+        post: operations["team_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/team/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mudar função */
+        put: operations["team_update"];
+        post?: never;
+        /** Apagar função sem ninguém nela */
+        delete: operations["team_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2775,569 +1051,1053 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        NovaEmpresa: {
-            /** @example 12.ABC.345/01DE-35 */
-            cnpj: string;
-            razaoSocial: string;
-            uf: string;
-            /** @description Código IBGE de 7 dígitos */
-            municipioIbge: number;
-            /**
-             * @description SIMPLES_NACIONAL ainda não aceita documentos
-             * @enum {string}
-             */
-            regime: "REGULAR" | "SIMPLES_NACIONAL";
-        };
-        Empresa: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            escritorioId?: string;
-            cnpj?: string;
-            razaoSocial?: string;
-            uf?: string;
-            municipioIbge?: number;
+        AccountView: {
             /** @enum {string} */
-            regime?: "REGULAR" | "SIMPLES_NACIONAL";
-            possuiLogo?: boolean;
-        };
-        Logo: {
-            /**
-             * Format: uri
-             * @description URL assinada do bucket (ou da CDN, se o R2 tiver domínio público)
-             */
-            url?: string;
-            /**
-             * Format: date-time
-             * @description Validade da URL assinada; ausente quando a URL é pública
-             */
-            expiraEm?: string | null;
-            /**
-             * @description Só na resposta do upload
-             * @enum {string}
-             */
-            contentType?: "image/png" | "image/jpeg" | "image/webp";
-            /** @description Só na resposta do upload */
-            tamanhoBytes?: number;
-        };
-        /** @description Alíquotas nominais em %. Opcional; só enviadas à calculadora a partir de 2027. */
-        Aliquotas: {
-            /**
-             * Format: decimal
-             * @example 8.8
-             */
-            cbs: number;
-            /**
-             * Format: decimal
-             * @example 0.05
-             */
-            ibsEstadual: number;
-            /**
-             * Format: decimal
-             * @example 0.05
-             */
-            ibsMunicipal: number;
-        };
-        /** @description Informe NCM (bem) ou NBS (serviço), não os dois. */
-        ItemEntrada: {
-            descricao: string;
-            ncm?: string;
-            nbs?: string;
-            cst: string;
-            cClassTrib: string;
-            /**
-             * Format: decimal
-             * @description Até 11 inteiros e 4 decimais
-             */
-            quantidade: number;
-            unidade: string;
-            /**
-             * Format: decimal
-             * @description Base de cálculo do item, até 2 decimais
-             */
-            valor: number;
-            aliquotas?: components["schemas"]["Aliquotas"];
-        };
-        NovoDocumento: {
-            /**
-             * @description SAIDA gera débito de CBS/IBS; ENTRADA gera crédito
-             * @enum {string}
-             */
-            tipo: "ENTRADA" | "SAIDA";
-            /**
-             * @description 55 NF-e, 65 NFC-e
-             * @enum {string}
-             */
-            modelo: "55" | "65";
-            /** @description Única por empresa */
-            chaveAcesso?: string;
-            numero: string;
-            /**
-             * Format: date-time
-             * @description Com offset; a competência é o mês no fuso informado
-             */
-            emitidoEm: string;
-            itens: components["schemas"]["ItemEntrada"][];
-        };
-        /** @description Item com tributos devolvidos pela calculadora. Alíquotas efetivas (com redução aplicada). */
-        ItemCalculado: {
-            numero?: number;
-            descricao?: string;
-            ncm?: string;
-            nbs?: string;
-            cst?: string;
-            cClassTrib?: string;
-            /** Format: decimal */
-            quantidade?: number;
-            unidade?: string;
-            /** Format: decimal */
-            valor?: number;
-            /** Format: decimal */
-            baseCalculo?: number;
-            /** Format: decimal */
-            aliquotaCbs?: number;
-            /** Format: decimal */
-            cbs?: number;
-            /** Format: decimal */
-            aliquotaIbsUf?: number;
-            /** Format: decimal */
-            ibsUf?: number;
-            /** Format: decimal */
-            aliquotaIbsMunicipio?: number;
-            /** Format: decimal */
-            ibsMunicipio?: number;
-            /** Format: decimal */
-            impostoSeletivo?: number;
-            /** @description Texto da Receita com fundamento legal */
-            memoriaCalculo?: string;
-        };
-        Documento: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            empresaId?: string;
+            category: "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
+            code: string;
+            name: string;
             /** @enum {string} */
-            tipo?: "ENTRADA" | "SAIDA";
-            modelo?: string;
-            chaveAcesso?: string;
-            numero?: string;
+            normalSide: "DEBIT" | "CREDIT";
+            postable: boolean;
+        };
+        AuditEntry: {
             /** Format: date-time */
-            emitidoEm?: string;
+            at: string;
+            changes?: Record<string, never> | null;
+            /** Format: int64 */
+            id: number;
+            operation: string;
+            record: string;
+            /** Format: uuid */
+            recordId: string;
+            userName: string;
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditEntry"][];
+            /** Format: int64 */
+            next?: number;
+        };
+        AuthorityCredentialNewCredential: {
+            clientId: string;
+            clientSecret: string;
+        };
+        AuthorityCredentialView: {
+            clientId: string;
+            /** Format: date-time */
+            savedAt: string;
+            savedBy: string;
+            simulated: boolean;
+        };
+        AuthorityFilesPaymentSlip: {
+            barcode?: string;
+            interest: number;
+            /** Format: date */
+            payUntil?: string;
+            pdfUrl?: string;
+            penalty: number;
+            pixCode?: string;
+            principal: number;
+            total: number;
+        };
+        AuthorityNewRequest: {
+            amount?: number;
+            /** @enum {string} */
+            kind: "CREDITS" | "DEBITS" | "PAYMENT_SLIP";
             /** @example 2027-03 */
-            competencia?: string;
-            /** Format: decimal */
-            valorOperacao?: number;
-            /** Format: decimal */
-            cbs?: number;
-            /** Format: decimal */
-            ibsUf?: number;
-            /** Format: decimal */
-            ibsMunicipio?: number;
-            /** Format: decimal */
-            impostoSeletivo?: number;
-            /**
-             * Format: decimal
-             * @description Operação + IS + CBS + IBS
-             */
-            valorTotal?: number;
-            /** @description Calculadora usou alíquotas informadas (não oficiais) */
-            calculoSimulado?: boolean;
-            /** @description Ausente na listagem */
-            itens?: components["schemas"]["ItemCalculado"][];
+            period?: string;
         };
-        Partida: {
-            /** @example 1.1.1.02 */
-            conta: string;
-            /** @enum {string} */
-            tipo: "D" | "C";
-            /**
-             * Format: decimal
-             * @description > 0, até 2 decimais
-             */
-            valor: number;
-        };
-        NovoLancamento: {
-            /** Format: date */
-            data: string;
-            historico: string;
-            partidas: components["schemas"]["Partida"][];
-        };
-        Lancamento: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            empresaId?: string;
-            /** Format: date */
-            data?: string;
-            historico?: string;
-            /** @enum {string} */
-            origem?: "MANUAL" | "DOCUMENTO_FISCAL" | "APURACAO" | "ESTORNO";
-            /** Format: uuid */
-            origemId?: string;
-            partidas?: components["schemas"]["Partida"][];
-        };
-        Estorno: {
-            /** Format: date */
-            data: string;
-            motivo: string;
-        };
-        LinhaBalancete: {
-            conta?: string;
-            nome?: string;
-            /** @enum {string} */
-            natureza?: "DEVEDORA" | "CREDORA";
-            /** Format: decimal */
-            saldoAnterior?: number;
-            /** Format: decimal */
-            debitos?: number;
-            /** Format: decimal */
-            creditos?: number;
-            /** Format: decimal */
-            saldoFinal?: number;
-        };
-        Balancete: {
-            /** Format: uuid */
-            empresaId?: string;
-            /** Format: date */
-            inicio?: string;
-            /** Format: date */
-            fim?: string;
-            contas?: components["schemas"]["LinhaBalancete"][];
-            /** Format: decimal */
-            totalDebitos?: number;
-            /** Format: decimal */
-            totalCreditos?: number;
-            balanceado?: boolean;
-        };
-        Conta: {
-            codigo?: string;
-            nome?: string;
-            /** @enum {string} */
-            grupo?: "ATIVO" | "PASSIVO" | "PATRIMONIO_LIQUIDO" | "RECEITA" | "DESPESA";
-            /** @enum {string} */
-            natureza?: "DEVEDORA" | "CREDORA";
-            /** @description Só conta analítica recebe lançamento */
-            analitica?: boolean;
-        };
-        Apuracao: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            empresaId?: string;
-            competencia?: string;
-            /** @enum {string} */
-            status?: "ABERTA" | "FECHADA";
-            quantidadeDocumentos?: number;
-            /** Format: decimal */
-            debitoCbs?: number;
-            /** Format: decimal */
-            creditoCbs?: number;
-            /**
-             * Format: decimal
-             * @description Saldo credor vindo do mês anterior
-             */
-            creditoAnteriorCbs?: number;
-            /** Format: decimal */
-            cbsARecolher?: number;
-            /** Format: decimal */
-            saldoCredorCbs?: number;
-            /** Format: decimal */
-            debitoIbs?: number;
-            /** Format: decimal */
-            creditoIbs?: number;
-            /** Format: decimal */
-            creditoAnteriorIbs?: number;
-            /** Format: decimal */
-            ibsARecolher?: number;
-            /** Format: decimal */
-            saldoCredorIbs?: number;
-            /**
-             * Format: decimal
-             * @description Não gera crédito
-             */
-            impostoSeletivo?: number;
+        AuthorityRequestView: {
+            amount?: number;
+            /** Format: int32 */
+            confirmedCredits?: number;
+            /** Format: int32 */
+            documents?: number;
+            errorCode?: string;
+            errorMessage?: string;
             /** Format: date-time */
-            fechadaEm?: string | null;
-        };
-        DadosPerfil: {
-            nome: string;
-            /** @default false */
-            padraoDoEscritorio: boolean;
-            naturezaOperacao: string;
-            cfopInterno: string;
-            cfopInterestadual: string;
-            /** @default 1 */
-            finalidade: number;
-            /** @default false */
-            consumidorFinal: boolean;
-            /**
-             * @default 9
-             * @enum {string}
-             */
-            presenca: "0" | "1" | "2" | "3" | "4" | "5" | "9";
-            /**
-             * @default 9
-             * @enum {string}
-             */
-            modalidadeFrete: "0" | "1" | "2" | "3" | "4" | "9";
-            /**
-             * @description tPag: 01 dinheiro, 03 crédito, 15 boleto, 17 PIX, 90 sem pagamento
-             * @default 15
-             */
-            formaPagamento: string;
-            /** @default UN */
-            unidadePadrao: string;
-            /** @default 0 */
-            origemMercadoria: number;
-            icms: {
-                /** @enum {string} */
-                cst: "00" | "40" | "41" | "50";
-                /**
-                 * Format: decimal
-                 * @description Obrigatória no CST 00
-                 * @example 18
-                 */
-                aliquotaInterna?: number;
-                /**
-                 * Format: decimal
-                 * @description Obrigatória no CST 00
-                 * @example 12
-                 */
-                aliquotaInterestadual?: number;
-            };
-            pis: components["schemas"]["Contribuicao"];
-            cofins: components["schemas"]["Contribuicao"];
-            ibsCbs?: {
-                /** @default 000 */
-                cst: string;
-                /** @default 000001 */
-                cClassTrib: string;
-            };
-            informacoesComplementares?: string;
-        };
-        /** @description PIS ou COFINS */
-        Contribuicao: {
+            finishedAt?: string;
+            /** Format: uuid */
+            id: string;
             /** @enum {string} */
-            cst: "01" | "02" | "04" | "05" | "06" | "07" | "08" | "09";
-            /**
-             * Format: decimal
-             * @description Obrigatória nos CST 01 e 02
-             */
-            aliquota?: number;
-        };
-        Perfil: {
-            /** Format: uuid */
-            id?: string;
-        } & components["schemas"]["DadosPerfil"];
-        Endereco: {
-            logradouro: string;
-            numero: string;
-            complemento?: string | null;
-            bairro: string;
-            municipio: string;
-            cep: string;
-        };
-        DadosConfiguracao: {
-            /** Format: uuid */
-            perfilPadraoId?: string | null;
-            inscricaoEstadual: string;
-            endereco: components["schemas"]["Endereco"];
-            /** @default 1 */
-            serie: number;
-            proximoNumero?: number;
-            /**
-             * @default HOMOLOGACAO
-             * @enum {string}
-             */
-            ambiente: "HOMOLOGACAO" | "PRODUCAO";
-        };
-        NovaNotaFiscal: {
-            /**
-             * Format: uuid
-             * @description Opcional
-             */
-            perfilId?: string;
-            destinatario: {
-                /** @description CPF ou CNPJ (inclusive alfanumérico) */
-                documento: string;
-                nome: string;
-                /** @description Vazio = não contribuinte */
-                inscricaoEstadual?: string;
-                /** Format: email */
-                email?: string;
-                endereco: components["schemas"]["Endereco"] & {
-                    municipioIbge: number;
-                    uf: string;
-                };
-            };
-            itens: {
-                codigo: string;
-                descricao: string;
-                ncm: string;
-                /**
-                 * Format: decimal
-                 * @example 2
-                 */
-                quantidade: number;
-                /**
-                 * Format: decimal
-                 * @example 600
-                 */
-                valorUnitario: number;
-                /** @description Sobrescreve o perfil */
-                unidade?: string;
-                /** @description Sobrescreve o perfil */
-                cfop?: string;
-                cst?: string;
-                cClassTrib?: string;
-            }[];
-            /** @description Sobrescreve o perfil */
-            formaPagamento?: string;
-            /** @description Somado ao texto do perfil */
-            informacoesComplementares?: string;
-        };
-        NotaFiscal: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            empresaId?: string;
-            /** Format: uuid */
-            perfilId?: string;
-            /**
-             * Format: uuid
-             * @description Mesmo documento em /api/documents/{id}, com tributos por item
-             */
-            documentoFiscalId?: string;
-            serie?: number;
-            numero?: number;
-            chaveAcesso?: string;
+            kind: "CREDITS" | "DEBITS" | "PAYMENT_SLIP";
+            /** @example 2027-03 */
+            period?: string;
             /** Format: date-time */
-            emitidaEm?: string;
-            competencia?: string;
+            requestedAt: string;
+            requestedBy: string;
+            slip?: components["schemas"]["AuthorityFilesPaymentSlip"];
             /** @enum {string} */
-            ambiente?: "HOMOLOGACAO" | "PRODUCAO";
-            /** @enum {string} */
-            status?: "AUTORIZADA";
-            destinatario?: {
-                documento?: string;
-                nome?: string;
-            };
-            /** Format: decimal */
-            valorTotal?: number;
-            /** Format: decimal */
-            cbs?: number;
-            /** Format: decimal */
-            ibs?: number;
-            protocolo?: string;
+            status: "REQUESTED" | "WAITING" | "DONE" | "FAILED";
+        };
+        CitiesCity: {
+            /** Format: int32 */
+            code: number;
+            name: string;
+            state: string;
+        };
+        CompanyCertificateView: {
+            expired: boolean;
+            issuer: string;
+            subject: string;
+            taxId: string;
             /** Format: date-time */
-            autorizadaEm?: string;
+            uploadedAt: string;
+            uploadedBy: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
         };
-        PreviaNota: {
+        CompanyInfo: {
+            /** Format: int32 */
+            cityCode: number;
+            hasLogo: boolean;
             /** Format: uuid */
-            perfilId?: string;
-            perfilNome?: string;
-            naturezaOperacao?: string;
-            serie?: number;
-            /** @description Próximo número; pode mudar até a emissão */
-            numero?: number;
-            ambiente?: string;
-            interestadual?: boolean;
-            itens?: components["schemas"]["ItemPrevia"][];
-            /** Format: decimal */
-            valorProdutos?: number;
-            tributosReforma?: components["schemas"]["TotaisTributos"];
-            calculoSimulado?: boolean;
+            id: string;
+            legalName: string;
+            recoversIcms: boolean;
+            recoversPisCofins: boolean;
+            /** @enum {string} */
+            regime: "REGULAR" | "SIMPLIFIED";
+            state: string;
+            taxId: string;
+            /** Format: uuid */
+            tenantId: string;
         };
-        /** @description CBS, IBS e IS da calculadora da Receita */
-        TotaisTributos: {
-            /** Format: decimal */
-            valorOperacao: number;
-            /** Format: decimal */
-            cbs: number;
-            /** Format: decimal */
-            ibsUf: number;
-            /** Format: decimal */
-            ibsMunicipio: number;
-            /** Format: decimal */
-            impostoSeletivo: number;
+        CompanyLogoView: {
+            contentType?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: int32 */
+            sizeBytes?: number;
+            url: string;
         };
-        Parcela: {
-            /**
-             * Format: decimal
-             * @description Nominal
-             */
-            aliquota: number;
-            /** @description Percentual de redução (gRed) */
-            reducao?: number | null;
-            /** Format: decimal */
-            aliquotaEfetiva: number;
-            /** Format: decimal */
-            valor: number;
+        CompanyUpdate: {
+            /** Format: int32 */
+            cityCode: number;
+            legalName: string;
+            recoversIcms?: boolean;
+            recoversPisCofins?: boolean;
+            /** @enum {string} */
+            regime: "REGULAR" | "SIMPLIFIED";
+            state: string;
         };
-        TributoItem: {
-            cst: string;
-            base?: number | null;
-            aliquota?: number | null;
-            valor?: number | null;
+        Counterparty: {
+            name?: string;
+            taxId?: string;
         };
-        ItemPrevia: {
-            numero: number;
-            codigo: string;
-            descricao: string;
-            ncm: string;
-            cfop: string;
-            unidade: string;
-            /** Format: decimal */
-            quantidade: number;
-            /** Format: decimal */
-            valorUnitario: number;
-            /** Format: decimal */
-            valor: number;
-            icms: components["schemas"]["TributoItem"] & {
-                origem?: number;
-            };
-            pis: components["schemas"]["TributoItem"];
-            cofins: components["schemas"]["TributoItem"];
-            ibsCbs: {
-                cst: string;
-                cClassTrib: string;
-                /** Format: decimal */
-                base?: number;
-                ibsUf: components["schemas"]["Parcela"];
-                ibsMunicipio: components["schemas"]["Parcela"];
-                cbs: components["schemas"]["Parcela"];
-            };
-        };
-        /** @description RFC 9457. Trate o `code`; `title` e `detail` seguem o Accept-Language. */
-        Problema: {
-            /**
-             * Format: uri
-             * @example https://razao.azbito.dev/erros/CTB-002
-             */
-            type: string;
-            title: string;
-            status: number;
-            detail: string;
-            instance?: string;
-            /**
-             * @description Código estável do catálogo (docs/erros.md, GET /api/error-codes)
-             * @enum {string}
-             */
-            code: "GER-001" | "GER-002" | "GER-003" | "GER-004" | "GER-005" | "GER-006" | "GER-007" | "GER-008" | "GER-999" | "AUT-001" | "AUT-002" | "AUT-003" | "EMP-001" | "EMP-002" | "EMP-003" | "EMP-004" | "EMP-005" | "EMP-006" | "EMP-007" | "EMP-008" | "FIS-001" | "FIS-002" | "FIS-003" | "FIS-004" | "FIS-005" | "FIS-006" | "CTB-001" | "CTB-002" | "CTB-003" | "CTB-004" | "CTB-005" | "CTB-006" | "CTB-007" | "CTB-008" | "CTB-009" | "APU-001" | "APU-002" | "APU-003" | "ARM-001" | "EMI-001" | "EMI-002" | "EMI-003" | "EMI-004" | "EMI-005" | "EMI-006" | "EMI-007" | "EMI-008" | "EMI-009" | "EMI-010";
-            /** @description Só em GER-001: campos inválidos */
-            errors?: {
-                field?: string;
-                message?: string;
-            }[];
-            /** @description FIS-002: erros por item vindos da calculadora da Receita. EMI-004: status (cStat) e motivo da rejeição da SEFAZ */
-            details?: unknown[];
-        };
-        ItemCatalogo: {
+        DocumentImportLine: {
             code?: string;
-            status?: number;
-            title?: string;
-            /** @description Modelo com {0}, {1}... */
-            message?: string;
+            detail?: string;
+            document?: components["schemas"]["TaxDocumentView"];
+            file: string;
+            /** @enum {string} */
+            outcome: "REGISTERED" | "CANCELLED" | "DUPLICATE" | "REFUSED";
+        };
+        DocumentImportReport: {
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            duplicates: number;
+            files: components["schemas"]["DocumentImportLine"][];
+            /** Format: int32 */
+            refused: number;
+            /** Format: int32 */
+            registered: number;
+        };
+        DocumentTaxes: {
+            cbs: number;
+            ibsCity: number;
+            ibsState: number;
+            operationAmount: number;
+            selectiveTax: number;
+        };
+        ErrorCatalogEntry: {
+            code: string;
+            message: string;
+            /** Format: int32 */
+            status: number;
+            title: string;
+        };
+        InvoiceCancellation: {
+            reason: string;
+        };
+        InvoiceCorrection: {
+            text: string;
+        };
+        InvoiceEventView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "CANCELLATION" | "CORRECTION";
+            protocol?: string;
+            /** Format: date-time */
+            registeredAt?: string;
+            /** Format: date-time */
+            requestedAt: string;
+            requestedBy: string;
+            /** Format: int32 */
+            sequence: number;
+            /** @enum {string} */
+            status: "PENDING" | "REGISTERED" | "REJECTED";
+            statusCode?: string;
+            statusReason?: string;
+            text: string;
+        };
+        InvoicePreview: {
+            /** @enum {string} */
+            environment: "PRODUCTION" | "TEST";
+            finalConsumer: boolean;
+            interstate: boolean;
+            items: components["schemas"]["PreparedInvoiceItem"][];
+            /** Format: int32 */
+            number: number;
+            operationDescription: string;
+            productsAmount: number;
+            /** Format: uuid */
+            profileId: string;
+            profileName: string;
+            reformTaxes: components["schemas"]["DocumentTaxes"];
+            /** Format: int32 */
+            series: number;
+            simulatedCalculation: boolean;
+            /** @enum {string} */
+            taxLayout: "TRANSITION" | "REGULAR" | "SIMPLIFIED" | "LEGACY" | "MICRO_ENTREPRENEUR";
+            totalAmount: number;
+        };
+        InvoiceProfileData: {
+            activityCode?: string;
+            additionalInformation?: string;
+            buyerPresence?: string;
+            cofins: components["schemas"]["InvoiceProfileDataContribution"];
+            defaultUnit?: string;
+            finalConsumer?: boolean;
+            freightMode?: string;
+            /** Format: int32 */
+            goodsOrigin?: number;
+            ibsCbs?: components["schemas"]["InvoiceProfileDataIbsCbs"];
+            icms: components["schemas"]["InvoiceProfileDataIcms"];
+            inStateOperationCode: string;
+            interstateOperationCode: string;
+            name: string;
+            officeDefault?: boolean;
+            operationDescription: string;
+            paymentMethod?: string;
+            pis: components["schemas"]["InvoiceProfileDataContribution"];
+            /** Format: int32 */
+            purpose?: number;
+        };
+        InvoiceProfileDataContribution: {
+            rate?: number;
+            taxSituation: string;
+        };
+        InvoiceProfileDataIbsCbs: {
+            taxClassification: string;
+            taxSituation: string;
+        };
+        InvoiceProfileDataIcms: {
+            baseReduction?: number;
+            benefitCode?: string;
+            creditRate?: number;
+            inStateRate?: number;
+            interstateRate?: number;
+            taxSituation: string;
+        };
+        InvoiceProfileView: {
+            activityCode?: string;
+            additionalInformation?: string;
+            buyerPresence?: string;
+            cofins: components["schemas"]["InvoiceProfileDataContribution"];
+            defaultUnit?: string;
+            finalConsumer?: boolean;
+            freightMode?: string;
+            /** Format: int32 */
+            goodsOrigin?: number;
+            ibsCbs?: components["schemas"]["InvoiceProfileDataIbsCbs"];
+            icms: components["schemas"]["InvoiceProfileDataIcms"];
+            /** Format: uuid */
+            id: string;
+            inStateOperationCode: string;
+            interstateOperationCode: string;
+            name: string;
+            officeDefault?: boolean;
+            operationDescription: string;
+            paymentMethod?: string;
+            pis: components["schemas"]["InvoiceProfileDataContribution"];
+            /** Format: int32 */
+            purpose?: number;
+        };
+        InvoiceSettingsData: {
+            address: components["schemas"]["InvoiceSettingsDataAddress"];
+            /** Format: uuid */
+            defaultProfileId?: string;
+            /** @enum {string} */
+            environment?: "PRODUCTION" | "TEST";
+            microEntrepreneur?: boolean;
+            /** Format: int32 */
+            nextNumber?: number;
+            /** Format: int32 */
+            series?: number;
+            stateRegistration: string;
+        };
+        InvoiceSettingsDataAddress: {
+            city: string;
+            complement?: string;
+            district: string;
+            number: string;
+            postalCode: string;
+            street: string;
+        };
+        InvoiceView: {
+            accessKey: string;
+            /** Format: date-time */
+            authorizedAt?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cbs: number;
+            /** Format: uuid */
+            companyId: string;
+            /** @enum {string} */
+            environment: "PRODUCTION" | "TEST";
+            events?: components["schemas"]["InvoiceEventView"][];
+            ibs: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: int32 */
+            number: number;
+            /** @example 2027-03 */
+            period: string;
+            /** Format: uuid */
+            profileId: string;
+            protocol?: string;
+            recipient: components["schemas"]["InvoiceViewRecipient"];
+            /** Format: int32 */
+            series: number;
+            /** @enum {string} */
+            status: "PENDING" | "AUTHORIZED" | "REJECTED" | "CANCELLING" | "CANCELLED";
+            statusCode?: string;
+            statusReason?: string;
+            /** Format: uuid */
+            taxDocumentId?: string;
+            totalAmount: number;
+        };
+        InvoiceViewRecipient: {
+            name: string;
+            taxId: string;
+        };
+        JournalEntryLineRequest: {
+            account: string;
+            amount: number;
+            /** @enum {string} */
+            side: "D" | "C";
+        };
+        JournalEntryReversal: {
+            /** Format: date */
+            postedOn: string;
+            reason: string;
+        };
+        JournalEntryView: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["JournalEntryViewLineView"][];
+            memo: string;
+            /** @enum {string} */
+            origin: "MANUAL" | "TAX_DOCUMENT" | "TAX_PERIOD" | "REVERSAL" | "TAX_CREDIT" | "SIMPLIFIED_TAX";
+            /** Format: uuid */
+            originId?: string;
+            /** Format: date */
+            postedOn: string;
+        };
+        JournalEntryViewLineView: {
+            account: string;
+            amount: number;
+            /** @enum {string} */
+            side: "D" | "C";
+        };
+        Me: {
+            administrator: boolean;
+            allCompanies: boolean;
+            name: string;
+            pending: boolean;
+            permissions: {
+                [key: string]: "READ" | "WRITE";
+            };
+            role?: string;
+        };
+        NewCompany: {
+            /** Format: int32 */
+            cityCode: number;
+            legalName: string;
+            recoversIcms?: boolean;
+            recoversPisCofins?: boolean;
+            /** @enum {string} */
+            regime: "REGULAR" | "SIMPLIFIED";
+            state: string;
+            taxId: string;
+        };
+        NewInvoice: {
+            additionalInformation?: string;
+            items: components["schemas"]["NewInvoiceItem"][];
+            paymentMethod?: string;
+            /** Format: uuid */
+            profileId?: string;
+            recipient: components["schemas"]["NewInvoiceRecipient"];
+        };
+        NewInvoiceAddress: {
+            city: string;
+            /** Format: int32 */
+            cityCode: number;
+            complement?: string;
+            district: string;
+            number: string;
+            postalCode: string;
+            state: string;
+            street: string;
+        };
+        NewInvoiceItem: {
+            activityCode?: string;
+            code: string;
+            commodityCode: string;
+            description: string;
+            destinationFundRate?: number;
+            destinationIcmsRate?: number;
+            gtin?: string;
+            operationCode?: string;
+            quantity: number;
+            substitutionCode?: string;
+            taxClassification?: string;
+            taxSituation?: string;
+            unit?: string;
+            unitPrice: number;
+        };
+        NewInvoiceRecipient: {
+            address: components["schemas"]["NewInvoiceAddress"];
+            /** Format: email */
+            email?: string;
+            name: string;
+            stateRegistration?: string;
+            taxId: string;
+        };
+        NewJournalEntry: {
+            lines: components["schemas"]["JournalEntryLineRequest"][];
+            memo: string;
+            /** Format: date */
+            postedOn: string;
+        };
+        NewServiceInvoice: {
+            additionalInformation?: string;
+            amount: number;
+            /** Format: date */
+            competence?: string;
+            contributions?: number;
+            customer: components["schemas"]["NewServiceInvoiceCustomer"];
+            description?: string;
+            discount?: number;
+            incomeTax?: number;
+            issWithheld?: boolean;
+            /** Format: int32 */
+            placeCityCode?: number;
+            /** Format: uuid */
+            profileId: string;
+            socialSecurity?: number;
+        };
+        NewServiceInvoiceAddress: {
+            /** Format: int32 */
+            cityCode: number;
+            complement?: string;
+            district: string;
+            number: string;
+            postalCode: string;
+            street: string;
+        };
+        NewServiceInvoiceCustomer: {
+            address: components["schemas"]["NewServiceInvoiceAddress"];
+            /** Format: email */
+            email?: string;
+            municipalRegistration?: string;
+            name: string;
+            phone?: string;
+            taxId: string;
+        };
+        NewTaxDocument: {
+            accessKey?: string;
+            /** Format: date */
+            competence?: string;
+            counterparty?: components["schemas"]["NewTaxDocumentParty"];
+            federalWithheld?: number;
+            generatesCredit?: boolean;
+            icmsSt?: number;
+            ipi?: number;
+            issWithheld?: boolean;
+            /** Format: date-time */
+            issuedAt: string;
+            items: components["schemas"]["NewTaxDocumentItem"][];
+            model: string;
+            number: string;
+            series?: string;
+            /** @enum {string} */
+            type: "PURCHASE" | "SALE";
+        };
+        NewTaxDocumentItem: {
+            activityCode?: string;
+            amount: number;
+            cofins?: number;
+            commodityCode?: string;
+            description: string;
+            icms?: number;
+            iss?: number;
+            pis?: number;
+            quantity: number;
+            rates?: components["schemas"]["NewTaxDocumentRates"];
+            serviceCode?: string;
+            serviceListCode?: string;
+            taxClassification: string;
+            taxSituation: string;
+            unit: string;
+        };
+        NewTaxDocumentParty: {
+            name?: string;
+            taxId?: string;
+        };
+        NewTaxDocumentRates: {
+            cbs: number;
+            ibsCity: number;
+            ibsState: number;
+        };
+        PageOfInvoiceView: {
+            items: components["schemas"]["InvoiceView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PageOfJournalEntryView: {
+            items: components["schemas"]["JournalEntryView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PageOfServiceInvoiceView: {
+            items: components["schemas"]["ServiceInvoiceView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PageOfTaxDocumentView: {
+            items: components["schemas"]["TaxDocumentView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PreparedInvoiceContribution: {
+            amount?: number;
+            base?: number;
+            rate?: number;
+            taxSituation: string;
+        };
+        PreparedInvoiceIbsCbs: {
+            base?: number;
+            cbs?: components["schemas"]["PreparedInvoicePortion"];
+            ibsCity?: components["schemas"]["PreparedInvoicePortion"];
+            ibsState?: components["schemas"]["PreparedInvoicePortion"];
+            taxClassification: string;
+            taxSituation: string;
+        };
+        PreparedInvoiceIcms: {
+            amount?: number;
+            base?: number;
+            baseReduction?: number;
+            benefitCode?: string;
+            credit?: number;
+            creditRate?: number;
+            /** Format: int32 */
+            origin: number;
+            rate?: number;
+            taxSituation: string;
+        };
+        PreparedInvoiceInterstateShare: {
+            base: number;
+            destinationRate: number;
+            fund: number;
+            fundRate: number;
+            interstateRate: number;
+            value: number;
+        };
+        PreparedInvoiceItem: {
+            activityCode?: string;
+            amount: number;
+            code: string;
+            cofins?: components["schemas"]["PreparedInvoiceContribution"];
+            commodityCode: string;
+            description: string;
+            gtin?: string;
+            ibsCbs?: components["schemas"]["PreparedInvoiceIbsCbs"];
+            icms: components["schemas"]["PreparedInvoiceIcms"];
+            interstateShare?: components["schemas"]["PreparedInvoiceInterstateShare"];
+            /** Format: int32 */
+            number: number;
+            operationCode: string;
+            pis?: components["schemas"]["PreparedInvoiceContribution"];
+            quantity: number;
+            substitutionCode?: string;
+            unit: string;
+            unitPrice: number;
+        };
+        PreparedInvoicePortion: {
+            amount: number;
+            effectiveRate: number;
+            rate: number;
+            reduction?: number;
+        };
+        Problem: {
+            /**
+             * @description Código estável, ver GET /api/error-codes
+             * @enum {string}
+             */
+            code: "GER-001" | "GER-002" | "GER-003" | "GER-004" | "GER-005" | "GER-006" | "GER-007" | "GER-008" | "GER-009" | "GER-010" | "GER-011" | "GER-999" | "AUT-001" | "AUT-002" | "AUT-003" | "AUT-004" | "EMP-001" | "EMP-002" | "EMP-003" | "EMP-004" | "EMP-005" | "EMP-006" | "EMP-007" | "EMP-008" | "EMP-009" | "EMP-010" | "EMP-011" | "FIS-001" | "FIS-002" | "FIS-003" | "FIS-004" | "FIS-005" | "FIS-006" | "FIS-007" | "FIS-008" | "FIS-009" | "FIS-010" | "FIS-011" | "FIS-012" | "FIS-013" | "FIS-014" | "FIS-015" | "FIS-016" | "FIS-017" | "FIS-018" | "FIS-019" | "FIS-020" | "FIS-021" | "FIS-022" | "FIS-023" | "FIS-024" | "FIS-025" | "FIS-026" | "FIS-027" | "FIS-028" | "FIS-029" | "FIS-030" | "FIS-031" | "CTB-001" | "CTB-002" | "CTB-003" | "CTB-004" | "CTB-005" | "CTB-006" | "CTB-007" | "CTB-008" | "CTB-009" | "CTB-010" | "CTB-011" | "CTB-012" | "CTB-013" | "CTB-014" | "APU-001" | "APU-002" | "APU-003" | "APU-004" | "APU-005" | "APU-006" | "APU-007" | "APU-008" | "APU-009" | "ARM-001" | "EMI-001" | "EMI-002" | "EMI-003" | "EMI-004" | "EMI-005" | "EMI-006" | "EMI-008" | "EMI-009" | "EMI-010" | "EMI-011" | "EMI-012" | "EMI-013" | "EMI-014" | "EMI-015" | "EMI-016" | "EMI-017" | "EMI-018" | "EMI-019" | "EMI-020" | "EMI-021" | "EMI-022" | "NFS-001" | "NFS-002" | "NFS-003" | "NFS-004" | "NFS-005" | "NFS-006" | "NFS-007" | "NFS-008" | "NFS-009" | "NFS-010" | "NFS-011" | "NFS-012" | "NFS-013" | "NFS-014" | "NFS-015" | "NFS-016" | "NFS-017" | "REC-001" | "REC-002" | "REC-003" | "REC-004" | "REC-005" | "REC-006" | "REC-007" | "EQP-001" | "EQP-002" | "EQP-003" | "EQP-004" | "EQP-005" | "EQP-006";
+            /** @description O que houve e o que fazer, no idioma do Accept-Language */
+            detail: string;
+            /** @description O que veio do órgão que recusou: calculadora da Receita ou SEFAZ */
+            details?: unknown[];
+            /** @description Só em GER-001: todos os campos inválidos */
+            errors?: {
+                /** @description Caminho do campo no pedido, ex.: items[0].unitPrice */
+                field: string;
+                message: string;
+            }[];
+            /** @description Campo que causou o erro, quando é um só */
+            field?: string;
+            instance?: string;
+            status: number;
+            title: string;
+            type?: string;
+        };
+        ReferenceOfficialCodeView: {
+            code: string;
+            description: string;
+            selectiveTax: boolean;
+        };
+        ReferenceTaxClassificationView: {
+            code: string;
+            description: string;
+        };
+        SefazStatusView: {
+            available: boolean;
+            code?: string;
+            /** @enum {string} */
+            environment: "PRODUCTION" | "TEST";
+            reason?: string;
+            simulated: boolean;
+            state: string;
+        };
+        ServiceCatalogChoice: {
+            code: string;
+            name: string;
+        };
+        ServiceCatalogServiceDetail: {
+            activities: string[];
+            classifications: components["schemas"]["ServiceCatalogChoice"][];
+            code: string;
+            indicators: components["schemas"]["ServiceCatalogChoice"][];
+            name: string;
+            serviceCodes: components["schemas"]["ServiceCatalogChoice"][];
+            supported: boolean;
+            /** @enum {string} */
+            taxedAt: "PROVIDER" | "PLACE" | "CUSTOMER";
+        };
+        ServiceCatalogServiceView: {
+            code: string;
+            name: string;
+            supported: boolean;
+            /** @enum {string} */
+            taxedAt: "PROVIDER" | "PLACE" | "CUSTOMER";
+        };
+        ServiceInvoiceCancellation: {
+            /** @enum {string} */
+            cause: "ISSUING_ERROR" | "NOT_PROVIDED" | "OTHER";
+            reason: string;
+        };
+        ServiceInvoicePreview: {
+            amount: number;
+            cbs: number;
+            /** Format: date */
+            competence: string;
+            description: string;
+            discount: number;
+            /** @enum {string} */
+            environment: "PRODUCTION" | "TEST";
+            ibs: number;
+            iss: number;
+            issRate: number;
+            netAmount: number;
+            /** Format: int64 */
+            number: number;
+            profileName: string;
+            reformCollected: boolean;
+            /** Format: int32 */
+            series: number;
+            simulatedCalculation: boolean;
+            withheld: number;
+        };
+        ServiceInvoiceView: {
+            accessKey?: string;
+            amount: number;
+            /** Format: date-time */
+            authorizedAt?: string;
+            cancelReason?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cbs: number;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: date */
+            competence: string;
+            customer: components["schemas"]["ServiceInvoiceViewCustomer"];
+            /** Format: int64 */
+            declarationNumber: number;
+            description: string;
+            /** @enum {string} */
+            environment: "PRODUCTION" | "TEST";
+            expectedIss?: number;
+            ibs: number;
+            /** Format: uuid */
+            id: string;
+            iss: number;
+            /** Format: date-time */
+            issuedAt: string;
+            netAmount: number;
+            number?: string;
+            /** @example 2027-03 */
+            period: string;
+            /** Format: uuid */
+            profileId: string;
+            /** Format: int32 */
+            series: number;
+            /** @enum {string} */
+            status: "PENDING" | "AUTHORIZED" | "REJECTED" | "CANCELLING" | "CANCELLED";
+            statusCode?: string;
+            statusReason?: string;
+            /** Format: uuid */
+            taxDocumentId?: string;
+            withheld: number;
+        };
+        ServiceInvoiceViewCustomer: {
+            name: string;
+            taxId: string;
+        };
+        ServiceProfileData: {
+            activityCode?: string;
+            cityServiceCode?: string;
+            description: string;
+            issRate: number;
+            name: string;
+            operationIndicator?: string;
+            serviceCode: string;
+            serviceListCode: string;
+            taxClassification?: string;
+        };
+        ServiceProfileView: {
+            activityCode?: string;
+            cityServiceCode?: string;
+            description: string;
+            /** Format: uuid */
+            id: string;
+            issRate: number;
+            name: string;
+            operationIndicator?: string;
+            serviceCode: string;
+            serviceListCode: string;
+            serviceListName: string;
+            serviceName: string;
+            taxClassification: string;
+            taxSituation: string;
+        };
+        ServiceSettingsData: {
+            /** @enum {string} */
+            environment?: "PRODUCTION" | "TEST";
+            microEntrepreneur?: boolean;
+            municipalRegistration?: string;
+            /** Format: int64 */
+            nextNumber?: number;
+            sendsIssRate?: boolean;
+            /** Format: int32 */
+            series?: number;
+        };
+        SimplifiedTaxMonth: {
+            /** @example 2027-03 */
+            period: string;
+            rates: components["schemas"]["SimplifiedTaxRate"][];
+        };
+        SimplifiedTaxMonthRates: {
+            rates: components["schemas"]["SimplifiedTaxRate"][];
+        };
+        SimplifiedTaxRate: {
+            activityCode: string;
+            cbsRate: number;
+            ibsRate: number;
+            totalRate: number;
+        };
+        StatementCheckComparedDocument: {
+            accessKey: string;
+            assessed?: number;
+            cbs?: number;
+            counterpartyName?: string;
+            /** @enum {string} */
+            creditStatus?: "NONE" | "PENDING" | "CONFIRMED";
+            /** Format: uuid */
+            documentId?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            model?: string;
+            number?: string;
+            /** @enum {string} */
+            outcome: "MATCHED" | "DIFFERENT" | "MISSING_HERE" | "MISSING_THERE";
+            pending?: number;
+            /** @example 2027-03 */
+            period: string;
+            settled?: number;
+        };
+        StatementCheckComparison: {
+            counts: {
+                [key: string]: number;
+            };
+            /** Format: date-time */
+            generatedAt?: string;
+            items: components["schemas"]["StatementCheckComparedDocument"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        TaxDocumentCancellation: {
+            reason: string;
+        };
+        TaxDocumentCreditConfirmation: {
+            documentIds: string[];
+            /** @example 2027-03 */
+            period: string;
+        };
+        TaxDocumentView: {
+            accessKey?: string;
+            cancelReason?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cbs: number;
+            cofins: number;
+            /** Format: uuid */
+            companyId: string;
+            counterparty?: components["schemas"]["Counterparty"];
+            credit: components["schemas"]["TaxDocumentViewCredit"];
+            federalWithheld: number;
+            ibsCity: number;
+            ibsState: number;
+            icms: number;
+            icmsSt: number;
+            /** Format: uuid */
+            id: string;
+            ipi: number;
+            iss: number;
+            issWithheld: number;
+            /** Format: date-time */
+            issuedAt: string;
+            items?: components["schemas"]["TaxDocumentViewItemView"][];
+            model: string;
+            number: string;
+            operationAmount: number;
+            payableAmount: number;
+            /** @example 2027-03 */
+            period: string;
+            pis: number;
+            /** Format: date */
+            postedOn: string;
+            selectiveTax: number;
+            series?: string;
+            simulatedCalculation: boolean;
+            /** @enum {string} */
+            source: "MANUAL" | "IMPORTED" | "ISSUED";
+            /** @enum {string} */
+            status: "ACTIVE" | "CANCELLED";
+            taxesDue: boolean;
+            totalAmount: number;
+            /** @enum {string} */
+            type: "PURCHASE" | "SALE";
+        };
+        TaxDocumentViewCredit: {
+            cbs: number;
+            ibs: number;
+            /** @example 2027-03 */
+            period?: string;
+            /** @enum {string} */
+            source?: "MANUAL" | "TAX_AUTHORITY";
+            /** @enum {string} */
+            status: "NONE" | "PENDING" | "CONFIRMED";
+        };
+        TaxDocumentViewItemView: {
+            activityCode?: string;
+            amount: number;
+            calculationNote?: string;
+            cbs: number;
+            cbsRate: number;
+            commodityCode?: string;
+            description: string;
+            ibsCity: number;
+            ibsCityRate: number;
+            ibsState: number;
+            ibsStateRate: number;
+            /** Format: int32 */
+            number: number;
+            quantity: number;
+            selectiveTax: number;
+            serviceCode?: string;
+            serviceListCode?: string;
+            taxBase: number;
+            taxClassification?: string;
+            taxSituation?: string;
+            unit: string;
+        };
+        TaxPeriodReopening: {
+            reason: string;
+        };
+        TaxPeriodView: {
+            canClose: boolean;
+            canReopen: boolean;
+            carriedCbs: number;
+            carriedIbs: number;
+            cbsCreditBalance: number;
+            cbsPayable: number;
+            /** Format: date-time */
+            closedAt?: string;
+            collected: boolean;
+            companies?: components["schemas"]["TaxPeriodViewCompany"][];
+            /** Format: uuid */
+            companyId: string;
+            creditCbs: number;
+            creditIbs: number;
+            debitCbs: number;
+            debitIbs: number;
+            /** Format: int32 */
+            documentCount: number;
+            /** Format: date */
+            dueOn?: string;
+            history: components["schemas"]["TaxPeriodViewClosing"][];
+            ibsCreditBalance: number;
+            ibsPayable: number;
+            missingRates?: string[];
+            pendingCreditCbs: number;
+            /** Format: int32 */
+            pendingCreditDocuments: number;
+            pendingCreditIbs: number;
+            /** @example 2027-03 */
+            period: string;
+            /** @example 2027-03 */
+            previousOpen?: string;
+            selectiveTax: number;
+            simplifiedTax?: number;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+        };
+        TaxPeriodViewClosing: {
+            /** Format: date-time */
+            closedAt: string;
+            closedBy: string;
+            /** Format: uuid */
+            id: string;
+            reopenReason?: string;
+            /** Format: date-time */
+            reopenedAt?: string;
+            reopenedBy?: string;
+            /** @enum {string} */
+            status: "CLOSED" | "REOPENED";
+        };
+        TaxPeriodViewCompany: {
+            creditCbs: number;
+            creditIbs: number;
+            debitCbs: number;
+            debitIbs: number;
+            /** Format: int32 */
+            documents: number;
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            taxId: string;
+        };
+        TeamMember: {
+            allCompanies: boolean;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            roleId: string;
+            self: boolean;
+            taxIdRoots: string[];
+        };
+        TeamMemberRequest: {
+            allCompanies: boolean;
+            /** Format: uuid */
+            roleId?: string;
+            taxIdRoots: string[];
+        };
+        TeamRole: {
+            administrator: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            members: number;
+            name: string;
+            permissions: {
+                [key: string]: "READ" | "WRITE";
+            };
+        };
+        TeamRoleCreated: {
+            /** Format: uuid */
+            id: string;
+        };
+        TeamRoleRequest: {
+            administrator: boolean;
+            name: string;
+            permissions: {
+                [key: string]: "READ" | "WRITE";
+            };
+        };
+        TrialBalanceLine: {
+            account: string;
+            closingBalance: number;
+            credits: number;
+            debits: number;
+            name: string;
+            /** @enum {string} */
+            normalSide: "DEBIT" | "CREDIT";
+            openingBalance: number;
+        };
+        TrialBalanceResult: {
+            accounts: components["schemas"]["TrialBalanceLine"][];
+            balanced: boolean;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: date */
+            end: string;
+            /** Format: date */
+            start: string;
+            totalCredits: number;
+            totalDebits: number;
         };
     };
     responses: never;
@@ -3347,4 +2107,2756 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    journalEntry_chartOfAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    city_search: {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitiesCity"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    company_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInfo"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    company_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompany"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInfo"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    audit_list: {
+        parameters: {
+            query?: {
+                recordId?: string;
+                before?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    statementCheck_compare: {
+        parameters: {
+            query: {
+                type: "PURCHASE" | "SALE";
+                outcome?: "MATCHED" | "DIFFERENT" | "MISSING_HERE" | "MISSING_THERE";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementCheckComparison"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authority_credential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityCredentialView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authority_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityCredentialNewCredential"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityCredentialView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authority_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authority_recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityRequestView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authority_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityNewRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorityRequestView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    certificate_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyCertificateView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    certificate_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyCertificateView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    certificate_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_confirmCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxDocumentCreditConfirmation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocumentView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_list: {
+        parameters: {
+            query: {
+                period: string;
+                type?: "PURCHASE" | "SALE";
+                status?: "ACTIVE" | "CANCELLED";
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfTaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTaxDocument"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_importXml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentImportReport"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceSettings_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSettingsData"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceSettings_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceSettingsData"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSettingsData"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_list: {
+        parameters: {
+            query: {
+                period: string;
+                status?: "PENDING" | "AUTHORIZED" | "REJECTED" | "CANCELLING" | "CANCELLED";
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfInvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInvoice"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Aguardando a SEFAZ */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInvoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePreview"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    journalEntry_list: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfJournalEntryView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    journalEntry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewJournalEntry"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logo_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyLogoView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logo_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyLogoView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logo_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_pendingCredits: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfTaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_sefazStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SefazStatusView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_list: {
+        parameters: {
+            query: {
+                period: string;
+                status?: "PENDING" | "AUTHORIZED" | "REJECTED" | "CANCELLING" | "CANCELLED";
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfServiceInvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewServiceInvoice"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoiceView"];
+                };
+            };
+            /** @description Aguardando o sistema nacional */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewServiceInvoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoicePreview"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceSettings_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSettingsData"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceSettings_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceSettingsData"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSettingsData"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    simplifiedTax_list: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimplifiedTaxMonth"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    simplifiedTax_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimplifiedTaxMonthRates"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimplifiedTaxMonth"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxPeriod_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxPeriod_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxPeriod_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                period: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxPeriodReopening"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxPeriodView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    journalEntry_trialBalance: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalanceResult"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    company_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInfo"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    company_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyInfo"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxDocumentCancellation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_undoCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxDocumentView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    taxDocument_xml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    errorCatalog_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCatalogEntry"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceProfile_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceProfileView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceProfile_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceProfileData"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceProfile_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceProfile_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceProfileData"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoiceProfile_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceCancellation"];
+            };
+        };
+        responses: {
+            /** @description Registrado na SEFAZ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Aguardando a SEFAZ */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_correct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceCorrection"];
+            };
+        };
+        responses: {
+            /** @description Registrado na SEFAZ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Aguardando a SEFAZ */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_danfe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_eventXml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_xml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    journalEntry_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    journalEntry_reverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryReversal"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    me_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reference_commodity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceOfficialCodeView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reference_service: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceOfficialCodeView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reference_classifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceTaxClassificationView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_search: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCatalogServiceView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCatalogServiceDetail"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceInvoiceCancellation"];
+            };
+        };
+        responses: {
+            /** @description Cancelada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoiceView"];
+                };
+            };
+            /** @description Aguardando o sistema nacional */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceInvoiceView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_cancellationXml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_danfse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceInvoice_xml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceProfileView"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceProfileData"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_find: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceProfileData"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceProfileView"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serviceProfile_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMember"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRole"][];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRoleCreated"];
+                };
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    team_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Erro */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+}

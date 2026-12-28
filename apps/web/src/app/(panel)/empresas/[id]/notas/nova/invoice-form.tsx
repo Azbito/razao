@@ -1,284 +1,307 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { emitir, previa } from "./acoes";
-import { Alerta, Botao, Campo, Cartao, Entrada, Selecao, Selo, Tabela } from "@/components/ui";
-import { UFS } from "@/lib/ufs";
-import { moeda, percentual } from "@/lib/formatos";
-import type { Esquemas } from "@/lib/api/client";
+import { useState } from "react";
+import { X } from "lucide-react";
+import { issueInvoice, previewInvoice } from "./actions";
+import { InvoicePreviewCard } from "./invoice-preview";
+import { FailureAlert, submitKeepingValues, useAction } from "@/components/form";
+import { CityField } from "@/components/city-field";
+import { Alert, Badge, Button, Card, Field, Input, TextArea } from "@/components/ui";
+import { Select } from "@/components/select";
+import { ClassificationField, OfficialCodeField } from "@/components/official-codes";
+import type { Schemas } from "@/lib/api/client";
+import { GOODS_ACTIVITIES } from "@/lib/labels";
+import { PAYMENT_METHODS, paymentMethodLabel } from "@/lib/payments";
+
+type Profile = Schemas["InvoiceProfileView"];
+type Errors = Record<string, string> | undefined;
 
 type Props = {
-  empresaId: string;
-  perfis: { id: string; nome: string }[];
-  perfilAplicado: { nome: string; origem: string };
-  ambiente: string;
-  proximoNumero: number;
-  serie: number;
+  companyId: string;
+  simplified: boolean;
+  profiles: Profile[];
+  appliedProfile: Profile;
+  profileOrigin: string;
+  production: boolean;
+  nextNumber: number;
+  series: number;
 };
 
-type Item = { chave: number; codigo?: string; descricao?: string; ncm?: string; quantidade?: string; valorUnitario?: string };
+type Item = { key: number; code?: string; description?: string; commodityCode?: string; quantity?: string; unitPrice?: string };
 
-const EXEMPLO = {
-  destinatario: {
-    documento: "11.444.777/0001-61",
-    nome: "Atacado Curitiba Ltda",
-    logradouro: "Av. Sete de Setembro",
-    numeroEndereco: "200",
-    bairro: "Centro",
-    municipioIbge: "4106902",
-    municipio: "Curitiba",
-    uf: "PR",
-    cep: "80010000",
+const EXAMPLE = {
+  recipient: {
+    taxId: "11.444.777/0001-61",
+    name: "Atacado Curitiba Ltda",
+    street: "Av. Sete de Setembro",
+    addressNumber: "200",
+    district: "Centro",
+    city: "Curitiba - PR",
+    postalCode: "80010-000",
   },
-  itens: [
-    { chave: 0, codigo: "ARZ-01", descricao: "Arroz tipo 1 5kg", ncm: "10063021", quantidade: "2", valorUnitario: "600" },
-    { chave: 1, codigo: "FEI-01", descricao: "Feijão carioca 1kg", ncm: "07133319", quantidade: "10", valorUnitario: "8,50" },
+  items: [
+    { key: 0, code: "ARZ-01", description: "Arroz tipo 1 5kg", commodityCode: "10063021", quantity: "2", unitPrice: "600" },
+    { key: 1, code: "FEI-01", description: "Feijão carioca 1kg", commodityCode: "07133319", quantity: "10", unitPrice: "8,50" },
   ],
 };
 
-export function FormularioNota({ empresaId, perfis, perfilAplicado, ambiente, proximoNumero, serie }: Props) {
-  const [estadoPrevia, acaoPrevia, calculando] = useActionState(previa.bind(null, empresaId), null);
-  const [estadoEmissao, acaoEmitir, emitindo] = useActionState(emitir.bind(null, empresaId), null);
-  const [itens, setItens] = useState<Item[]>([{ chave: 0 }]);
-  const [destinatario, setDestinatario] = useState<Partial<typeof EXEMPLO.destinatario>>({});
-  const [versao, setVersao] = useState(0);
-  const ocupado = calculando || emitindo;
-  const erro = (estadoEmissao && !estadoEmissao.ok ? estadoEmissao : null) ?? (estadoPrevia && !estadoPrevia.ok ? estadoPrevia : null);
+export function InvoiceForm({ companyId, simplified, profiles, appliedProfile, profileOrigin, production, nextNumber, series }: Props) {
+  const preview = useAction(previewInvoice.bind(null, companyId));
+  const issue = useAction(issueInvoice.bind(null, companyId));
+  const [items, setItems] = useState<Item[]>([{ key: 0 }]);
+  const [recipient, setRecipient] = useState<Partial<typeof EXAMPLE.recipient>>({});
+  const [formVersion, setFormVersion] = useState(0);
+  const [lastAction, setLastAction] = useState<"preview" | "issue">("preview");
+  const [previewIsOld, setPreviewIsOld] = useState(false);
+  const [profileId, setProfileId] = useState("");
+  const busy = preview.pending || issue.pending;
+  const profile = profiles.find((candidate) => candidate.id === profileId) ?? appliedProfile;
+  // Só o resultado do último botão: um erro antigo de emissão não fica por cima da prévia nova.
+  const lastState = lastAction === "preview" ? preview.state : issue.state;
+  const failure = !busy && lastState && !lastState.ok ? lastState : null;
+  const errors: Errors = failure?.fields;
+  const previewData = preview.state?.ok ? preview.state.data : undefined;
 
-  function preencherExemplo() {
-    setDestinatario(EXEMPLO.destinatario);
-    setItens(EXEMPLO.itens);
-    setVersao((v) => v + 1);
+  function fillExample() {
+    setRecipient(EXAMPLE.recipient);
+    setItems(EXAMPLE.items);
+    setPreviewIsOld(true);
+    setFormVersion((version) => version + 1);
+  }
+
+  function changeItems(change: (current: Item[]) => Item[]) {
+    setPreviewIsOld(true);
+    setItems(change);
   }
 
   return (
-    <form key={versao} className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
+    <form
+      key={formVersion}
+      onSubmit={submitKeepingValues((submitter) => {
+        if (submitter?.dataset.action === "issue") {
+          setLastAction("issue");
+          return issue.action;
+        }
+        setLastAction("preview");
+        setPreviewIsOld(false);
+        return preview.action;
+      })}
+      onChange={() => setPreviewIsOld(true)}
+      className="space-y-6"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <span>
-          Perfil <strong className="text-stone-900">{perfilAplicado.nome}</strong> ({perfilAplicado.origem}) · série {serie} · próxima nº {proximoNumero}
+          Perfil <strong className="font-semibold text-ink">{appliedProfile.name}</strong> ({profileOrigin}) · série {series} · nota nº {nextNumber}
         </span>
-        <Selo tom={ambiente === "PRODUCAO" ? "vermelho" : "ambar"}>{ambiente === "PRODUCAO" ? "Produção" : "Homologação"}</Selo>
-        <Botao type="button" variante="fantasma" className="ml-auto" onClick={preencherExemplo}>
-          Preencher exemplo
-        </Botao>
+        <Badge tone={production ? "danger" : "warning"}>{production ? "Produção: vale como nota" : "Homologação: sem valor fiscal"}</Badge>
+        {!production && (
+          <Button type="button" variant="ghost" className="ml-auto" onClick={fillExample}>
+            Preencher exemplo
+          </Button>
+        )}
       </div>
 
-      <Cartao titulo="Destinatário">
+      <Card title="Cliente">
         <div className="grid gap-4 sm:grid-cols-6">
-          <Campo rotulo="CPF ou CNPJ" className="sm:col-span-2">
-            <Entrada name="documento" required defaultValue={destinatario.documento} autoComplete="off" />
-          </Campo>
-          <Campo rotulo="Nome ou razão social" className="sm:col-span-4">
-            <Entrada name="nome" required maxLength={60} defaultValue={destinatario.nome} />
-          </Campo>
-          <Campo rotulo="Inscrição estadual" ajuda="Vazio = não contribuinte" className="sm:col-span-2">
-            <Entrada name="inscricaoEstadual" inputMode="numeric" />
-          </Campo>
-          <Campo rotulo="E-mail" className="sm:col-span-4">
-            <Entrada name="email" type="email" />
-          </Campo>
-          <Campo rotulo="Logradouro" className="sm:col-span-3">
-            <Entrada name="logradouro" required defaultValue={destinatario.logradouro} />
-          </Campo>
-          <Campo rotulo="Número">
-            <Entrada name="numeroEndereco" required defaultValue={destinatario.numeroEndereco} />
-          </Campo>
-          <Campo rotulo="Complemento" className="sm:col-span-2">
-            <Entrada name="complemento" />
-          </Campo>
-          <Campo rotulo="Bairro" className="sm:col-span-2">
-            <Entrada name="bairro" required defaultValue={destinatario.bairro} />
-          </Campo>
-          <Campo rotulo="Município" className="sm:col-span-2">
-            <Entrada name="municipio" required defaultValue={destinatario.municipio} />
-          </Campo>
-          <Campo rotulo="Código IBGE">
-            <Entrada name="municipioIbge" required inputMode="numeric" pattern="\d{7}" defaultValue={destinatario.municipioIbge} />
-          </Campo>
-          <Campo rotulo="UF">
-            <Selecao name="uf" defaultValue={destinatario.uf ?? "SP"}>
-              {UFS.map((uf) => (
-                <option key={uf}>{uf}</option>
-              ))}
-            </Selecao>
-          </Campo>
-          <Campo rotulo="CEP" className="sm:col-span-2">
-            <Entrada name="cep" required inputMode="numeric" defaultValue={destinatario.cep} />
-          </Campo>
+          <Field label="CPF ou CNPJ" error={errors?.["recipient.taxId"]} className="sm:col-span-2">
+            <Input name="taxId" required defaultValue={recipient.taxId} autoComplete="off" />
+          </Field>
+          <Field label="Nome ou razão social" error={errors?.["recipient.name"]} className="sm:col-span-4">
+            <Input name="name" required maxLength={60} defaultValue={recipient.name} autoComplete="off" />
+          </Field>
+          <Field
+            label="Inscrição estadual"
+            error={errors?.["recipient.stateRegistration"]}
+            hint="Vazio: não paga ICMS. ISENTO: paga e não tem inscrição"
+            className="sm:col-span-2"
+          >
+            <Input name="stateRegistration" autoComplete="off" />
+          </Field>
+          <Field label="E-mail" error={errors?.["recipient.email"]} className="sm:col-span-4">
+            <Input name="email" type="email" maxLength={60} autoComplete="off" />
+          </Field>
+          <Field label="Logradouro" error={errors?.["recipient.address.street"]} className="sm:col-span-3">
+            <Input name="street" required maxLength={60} defaultValue={recipient.street} />
+          </Field>
+          <Field label="Número" error={errors?.["recipient.address.number"]}>
+            <Input name="addressNumber" required maxLength={60} defaultValue={recipient.addressNumber} />
+          </Field>
+          <Field label="Complemento" error={errors?.["recipient.address.complement"]} className="sm:col-span-2">
+            <Input name="complement" maxLength={60} />
+          </Field>
+          <Field label="Bairro" error={errors?.["recipient.address.district"]} className="sm:col-span-2">
+            <Input name="district" required maxLength={60} defaultValue={recipient.district} />
+          </Field>
+          <CityField
+            label="Município"
+            name="city"
+            required
+            defaultValue={recipient.city}
+            error={errors?.["recipient.address.cityCode"]}
+            className="sm:col-span-2"
+          />
+          <Field label="CEP" error={errors?.["recipient.address.postalCode"]} className="sm:col-span-2">
+            <Input name="postalCode" required inputMode="numeric" defaultValue={recipient.postalCode} />
+          </Field>
         </div>
-      </Cartao>
+      </Card>
 
-      <Cartao
-        titulo="Itens"
-        acoes={
-          <Botao type="button" variante="secundario" onClick={() => setItens((atual) => [...atual, { chave: Math.max(...atual.map((i) => i.chave)) + 1 }])}>
+      <Card
+        title="Itens"
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => changeItems((current) => [...current, { key: Math.max(...current.map((item) => item.key)) + 1 }])}
+          >
             Adicionar item
-          </Botao>
+          </Button>
         }
       >
-        <div className="space-y-3">
-          {itens.map((item, i) => (
-            <div key={item.chave} className="grid items-end gap-3 sm:grid-cols-[7rem_1fr_7rem_6rem_8rem_6rem_auto]">
-              <Campo rotulo="Código">
-                <Entrada name={`itens.${i}.codigo`} required defaultValue={item.codigo} />
-              </Campo>
-              <Campo rotulo="Descrição">
-                <Entrada name={`itens.${i}.descricao`} required defaultValue={item.descricao} />
-              </Campo>
-              <Campo rotulo="NCM">
-                <Entrada name={`itens.${i}.ncm`} required inputMode="numeric" pattern="\d{8}" defaultValue={item.ncm} />
-              </Campo>
-              <Campo rotulo="Qtd.">
-                <Entrada name={`itens.${i}.quantidade`} required inputMode="decimal" defaultValue={item.quantidade} />
-              </Campo>
-              <Campo rotulo="Valor unitário">
-                <Entrada name={`itens.${i}.valorUnitario`} required inputMode="decimal" defaultValue={item.valorUnitario} />
-              </Campo>
-              <Campo rotulo="CFOP" ajuda="Do perfil">
-                <Entrada name={`itens.${i}.cfop`} inputMode="numeric" pattern="\d{4}" placeholder="auto" />
-              </Campo>
-              <Botao
-                type="button"
-                variante="fantasma"
-                aria-label={`Remover item ${i + 1}`}
-                disabled={itens.length === 1}
-                onClick={() => setItens((atual) => atual.filter((x) => x.chave !== item.chave))}
-              >
-                ✕
-              </Botao>
-            </div>
+        <div className="divide-y divide-line">
+          {items.map((item, index) => (
+            <ItemFields
+              key={item.key}
+              index={index}
+              item={item}
+              profile={profile}
+              simplified={simplified}
+              errors={errors}
+              onRemove={items.length > 1 ? () => changeItems((current) => current.filter((other) => other.key !== item.key)) : undefined}
+            />
           ))}
         </div>
-      </Cartao>
+      </Card>
 
-      <Cartao titulo="Opcional">
+      <Card title="Pagamento e observações">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo rotulo="Outro perfil só para esta nota">
-            <Selecao name="perfilId" defaultValue="">
-              <option value="">Usar {perfilAplicado.nome}</option>
-              {perfis.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
+          <Field label="Perfil desta nota" error={errors?.profileId}>
+            <Select name="profileId" value={profileId} onValueChange={(next) => setProfileId(next)}>
+              <option value="">{appliedProfile.name}</option>
+              {profiles
+                .filter((candidate) => candidate.id !== appliedProfile.id)
+                .map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label="Forma de pagamento" error={errors?.paymentMethod}>
+            <Select name="paymentMethod" defaultValue="">
+              <option value="">Do perfil ({paymentMethodLabel(profile.paymentMethod)})</option>
+              {PAYMENT_METHODS.map((method) => (
+                <option key={method.code} value={method.code}>
+                  {method.label}
                 </option>
               ))}
-            </Selecao>
-          </Campo>
-          <Campo rotulo="Informações complementares" ajuda="Somadas ao texto do perfil">
-            <Entrada name="informacoesComplementares" maxLength={2000} placeholder="Pedido 123" />
-          </Campo>
+            </Select>
+          </Field>
+          <Field label="Informações complementares" error={errors?.additionalInformation} hint="Entram depois do texto do perfil" className="sm:col-span-2">
+            <TextArea name="additionalInformation" maxLength={2000} placeholder="Pedido 123" />
+          </Field>
         </div>
-      </Cartao>
+      </Card>
 
-      {erro && <ErroDaApi erro={erro} />}
-      {estadoPrevia?.ok && estadoPrevia.dados && <PreviaNota previa={estadoPrevia.dados} />}
+      {failure && <FailureAlert failure={failure} />}
+      {previewData && previewIsOld && (
+        <Alert tone="info" title="A nota mudou depois desta prévia.">
+          Calcule de novo para ver os tributos atuais.
+        </Alert>
+      )}
+      {previewData && <InvoicePreviewCard preview={previewData} />}
 
       <div className="flex flex-wrap gap-3">
-        <Botao type="submit" variante="secundario" formAction={acaoPrevia} disabled={ocupado}>
-          {calculando ? "Calculando…" : "Ver prévia dos tributos"}
-        </Botao>
-        <Botao type="submit" formAction={acaoEmitir} disabled={ocupado}>
-          {emitindo ? "Enviando à SEFAZ…" : "Emitir NF-e"}
-        </Botao>
+        <Button type="submit" variant="secondary" data-action="preview" disabled={busy}>
+          {preview.pending ? "Calculando…" : "Ver prévia dos tributos"}
+        </Button>
+        <Button type="submit" data-action="issue" disabled={busy}>
+          {issue.pending ? "Enviando à SEFAZ…" : "Emitir NF-e"}
+        </Button>
       </div>
     </form>
   );
 }
 
-function ErroDaApi({ erro }: { erro: { codigo: string; mensagem: string; campos?: Record<string, string>; detalhes?: unknown[] } }) {
-  const campos = Object.entries(erro.campos ?? {});
-  return (
-    <Alerta titulo={erro.mensagem}>
-      {campos.length > 0 && (
-        <ul className="list-inside list-disc">
-          {campos.map(([campo, mensagem]) => (
-            <li key={campo}>
-              <span className="font-mono text-xs">{campo}</span>: {mensagem}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-1 font-mono text-xs opacity-70">{erro.codigo}</p>
-    </Alerta>
-  );
-}
+type ItemProps = { index: number; item: Item; profile: Profile; simplified: boolean; errors: Errors; onRemove?: () => void };
 
-function PreviaNota({ previa }: { previa: Esquemas["PreviaNota"] }) {
-  const t = previa.tributosReforma;
+function ItemFields({ index, item, profile, simplified, errors, onRemove }: ItemProps) {
+  const name = (field: string) => `items.${index}.${field}`;
+  const error = (field: string) => errors?.[`items[${index}].${field}`];
   return (
-    <Cartao
-      titulo={`Prévia · ${previa.naturezaOperacao}`}
-      acoes={
-        <div className="flex gap-2">
-          {previa.interestadual && <Selo tom="azul">Interestadual</Selo>}
-          {previa.calculoSimulado && <Selo tom="ambar">Cálculo simulado</Selo>}
+    <fieldset className="py-5 first:pt-0 last:pb-0">
+      <legend className="sr-only">Item {index + 1}</legend>
+      <div className="grid items-start gap-3 sm:grid-cols-[7rem_1fr_7rem_6rem_8rem_auto]">
+        <Field label="Código" error={error("code")}>
+          <Input name={name("code")} required maxLength={60} defaultValue={item.code} autoComplete="off" />
+        </Field>
+        <Field label="Descrição" error={error("description")}>
+          <Input name={name("description")} required maxLength={120} defaultValue={item.description} autoComplete="off" />
+        </Field>
+        <OfficialCodeField label="NCM" length={8} error={error("commodityCode")} name={name("commodityCode")} required defaultValue={item.commodityCode} />
+        <Field label="Qtd." error={error("quantity")}>
+          <Input name={name("quantity")} required inputMode="decimal" defaultValue={item.quantity} autoComplete="off" />
+        </Field>
+        <Field label="Valor unitário" error={error("unitPrice")}>
+          <Input name={name("unitPrice")} required inputMode="decimal" defaultValue={item.unitPrice} autoComplete="off" />
+        </Field>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Remover item ${index + 1}`}
+          className="justify-self-start sm:mt-6"
+          disabled={!onRemove}
+          onClick={onRemove}
+        >
+          <X aria-hidden className="size-4" />
+        </Button>
+      </div>
+
+      {/* O que o item muda em relação ao perfil. Campo inválido num <details> fechado trava o envio sem aviso: abre antes do foco. */}
+      <details className="mt-3" onInvalidCapture={(event) => (event.currentTarget.open = true)}>
+        <summary className="w-fit cursor-pointer text-sm font-medium text-link">Tributação, unidade e código de barras do item</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-4">
+          <Field label="CST do IBS e da CBS" error={error("taxSituation")} hint={`Do perfil: ${profile.ibsCbs?.taxSituation ?? "000"}`}>
+            <Input name={name("taxSituation")} inputMode="numeric" pattern="\d{3}" title="3 dígitos" autoComplete="off" />
+          </Field>
+          <ClassificationField
+            label="cClassTrib"
+            name={name("taxClassification")}
+            emptyLabel={`Do perfil (${profile.ibsCbs?.taxClassification ?? "000001"})`}
+            error={error("taxClassification")}
+          />
+          <Field label="CFOP" error={error("operationCode")} hint={`Do perfil: ${profile.inStateOperationCode} ou ${profile.interstateOperationCode}`}>
+            <Input name={name("operationCode")} inputMode="numeric" pattern="\d{4}" title="4 dígitos" autoComplete="off" />
+          </Field>
+          <Field label="Unidade" error={error("unit")} hint={`Do perfil: ${profile.defaultUnit ?? "UN"}`}>
+            <Input name={name("unit")} maxLength={6} autoComplete="off" />
+          </Field>
+          <Field label="Código de barras" error={error("gtin")} hint="GTIN, se o produto tiver">
+            <Input name={name("gtin")} inputMode="numeric" autoComplete="off" />
+          </Field>
+          <Field label="CEST" error={error("substitutionCode")} hint="Produto da lista de substituição tributária">
+            <Input name={name("substitutionCode")} inputMode="numeric" title="7 dígitos" autoComplete="off" />
+          </Field>
+          <Field label="ICMS do estado de destino (%)" error={error("destinationIcmsRate")} hint="Vazio: alíquota geral do estado">
+            <Input name={name("destinationIcmsRate")} inputMode="decimal" autoComplete="off" />
+          </Field>
+          <Field label="Fundo de pobreza do destino (%)" error={error("destinationFundRate")} hint="Vazio: o padrão do estado">
+            <Input name={name("destinationFundRate")} inputMode="decimal" autoComplete="off" />
+          </Field>
+          {simplified && (
+            <Field label="Atividade do Simples" error={error("activityCode")} className="sm:col-span-2">
+              <Select name={name("activityCode")} defaultValue="">
+                <option value="">Do perfil{profile.activityCode ? ` (${profile.activityCode})` : ""}</option>
+                {GOODS_ACTIVITIES.map((activity) => (
+                  <option key={activity.code} value={activity.code}>
+                    {activity.code}, {activity.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
         </div>
-      }
-    >
-      <Tabela>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>CFOP</th>
-            <th className="text-right">Valor</th>
-            <th className="text-right">ICMS</th>
-            <th className="text-right">PIS</th>
-            <th className="text-right">COFINS</th>
-            <th className="text-right">CBS</th>
-            <th className="text-right">IBS UF</th>
-            <th className="text-right">IBS mun.</th>
-          </tr>
-        </thead>
-        <tbody>
-          {previa.itens?.map((i) => (
-            <tr key={i.numero}>
-              <td>
-                <p>{i.descricao}</p>
-                <p className="font-mono text-xs text-stone-500">
-                  NCM {i.ncm} · CST {i.ibsCbs.cst} / {i.ibsCbs.cClassTrib}
-                </p>
-              </td>
-              <td className="font-mono">{i.cfop}</td>
-              <td className="numero text-right">{moeda(i.valor)}</td>
-              <Tributo aliquota={i.icms.aliquota} valor={i.icms.valor} cst={i.icms.cst} />
-              <Tributo aliquota={i.pis.aliquota} valor={i.pis.valor} cst={i.pis.cst} />
-              <Tributo aliquota={i.cofins.aliquota} valor={i.cofins.valor} cst={i.cofins.cst} />
-              <Tributo aliquota={i.ibsCbs.cbs.aliquotaEfetiva} valor={i.ibsCbs.cbs.valor} reducao={i.ibsCbs.cbs.reducao} />
-              <Tributo aliquota={i.ibsCbs.ibsUf.aliquotaEfetiva} valor={i.ibsCbs.ibsUf.valor} reducao={i.ibsCbs.ibsUf.reducao} />
-              <Tributo aliquota={i.ibsCbs.ibsMunicipio.aliquotaEfetiva} valor={i.ibsCbs.ibsMunicipio.valor} reducao={i.ibsCbs.ibsMunicipio.reducao} />
-            </tr>
-          ))}
-        </tbody>
-      </Tabela>
-      <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-        <Total rotulo="Valor da nota" valor={moeda(previa.valorProdutos)} />
-        <Total rotulo="CBS" valor={moeda(t?.cbs)} />
-        <Total rotulo="IBS" valor={moeda(Number(t?.ibsUf ?? 0) + Number(t?.ibsMunicipio ?? 0))} />
-        <Total rotulo="Imposto seletivo" valor={moeda(t?.impostoSeletivo)} />
-      </dl>
-    </Cartao>
-  );
-}
-
-function Tributo({ aliquota, valor, cst, reducao }: { aliquota?: number | null; valor?: number | null; cst?: string; reducao?: number | null }) {
-  if (valor == null) {
-    return <td className="text-right text-xs text-stone-400">CST {cst}</td>;
-  }
-  return (
-    <td className="numero text-right">
-      {moeda(valor)}
-      <span className="block text-xs text-stone-500">
-        {percentual(aliquota)}
-        {reducao ? ` (−${percentual(reducao)})` : ""}
-      </span>
-    </td>
-  );
-}
-
-function Total({ rotulo, valor }: { rotulo: string; valor: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-stone-500">{rotulo}</dt>
-      <dd className="numero text-base font-semibold">{valor}</dd>
-    </div>
+      </details>
+    </fieldset>
   );
 }

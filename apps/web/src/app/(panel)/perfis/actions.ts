@@ -2,62 +2,53 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { api, dados, type Esquemas } from "@/lib/api/client";
-import { falha, type EstadoAcao } from "@/lib/acao";
+import { act, type ActionState } from "@/lib/action";
+import { ensureOk, unwrap, type Schemas } from "@/lib/api/client";
+import { formReader } from "@/lib/form-data";
 
-function perfil(form: FormData): Esquemas["DadosPerfil"] {
-  const texto = (nome: string) => {
-    const v = form.get(nome);
-    return typeof v === "string" && v.trim() !== "" ? v.trim() : undefined;
-  };
-  const numero = (nome: string) => (texto(nome) === undefined ? undefined : Number(texto(nome)!.replace(",", ".")));
+function profileData(form: FormData): Schemas["InvoiceProfileData"] {
+  const { text, decimal, checked } = formReader(form);
   return {
-    nome: texto("nome") ?? "",
-    padraoDoEscritorio: form.get("padraoDoEscritorio") === "on",
-    naturezaOperacao: texto("naturezaOperacao") ?? "",
-    cfopInterno: texto("cfopInterno") ?? "",
-    cfopInterestadual: texto("cfopInterestadual") ?? "",
-    finalidade: numero("finalidade") ?? 1,
-    origemMercadoria: numero("origemMercadoria") ?? 0,
-    consumidorFinal: form.get("consumidorFinal") === "on",
-    presenca: (texto("presenca") ?? "9") as Esquemas["DadosPerfil"]["presenca"],
-    modalidadeFrete: (texto("modalidadeFrete") ?? "9") as Esquemas["DadosPerfil"]["modalidadeFrete"],
-    formaPagamento: texto("formaPagamento") ?? "15",
-    unidadePadrao: texto("unidadePadrao") ?? "UN",
+    name: text("name") ?? "",
+    officeDefault: checked("officeDefault"),
+    operationDescription: text("operationDescription") ?? "",
+    inStateOperationCode: text("inStateOperationCode") ?? "",
+    interstateOperationCode: text("interstateOperationCode") ?? "",
+    purpose: decimal("purpose"),
+    goodsOrigin: decimal("goodsOrigin"),
+    finalConsumer: checked("finalConsumer"),
+    buyerPresence: text("buyerPresence"),
+    freightMode: text("freightMode"),
+    paymentMethod: text("paymentMethod"),
+    defaultUnit: text("defaultUnit"),
+    activityCode: text("activityCode"),
     icms: {
-      cst: (texto("icmsCst") ?? "00") as Esquemas["DadosPerfil"]["icms"]["cst"],
-      aliquotaInterna: numero("icmsAliquotaInterna"),
-      aliquotaInterestadual: numero("icmsAliquotaInterestadual"),
+      taxSituation: text("icmsSituation") ?? "",
+      inStateRate: decimal("icmsInStateRate"),
+      interstateRate: decimal("icmsInterstateRate"),
+      baseReduction: decimal("icmsBaseReduction"),
+      benefitCode: text("icmsBenefitCode")?.toUpperCase(),
+      creditRate: decimal("icmsCreditRate"),
     },
-    pis: { cst: (texto("pisCst") ?? "01") as Esquemas["Contribuicao"]["cst"], aliquota: numero("pisAliquota") },
-    cofins: { cst: (texto("cofinsCst") ?? "01") as Esquemas["Contribuicao"]["cst"], aliquota: numero("cofinsAliquota") },
-    ibsCbs: { cst: texto("ibsCbsCst") ?? "000", cClassTrib: texto("cClassTrib") ?? "000001" },
-    informacoesComplementares: texto("informacoesComplementares"),
+    pis: { taxSituation: text("pisSituation") ?? "", rate: decimal("pisRate") },
+    cofins: { taxSituation: text("cofinsSituation") ?? "", rate: decimal("cofinsRate") },
+    ibsCbs: { taxSituation: text("ibsCbsSituation") ?? "000", taxClassification: text("taxClassification") ?? "000001" },
+    additionalInformation: text("additionalInformation"),
   };
 }
 
-export async function salvarPerfil(id: string | null, _: EstadoAcao, form: FormData): Promise<EstadoAcao> {
-  try {
-    const cliente = await api();
-    if (id) {
-      dados(await cliente.PUT("/api/invoice-profiles/{id}", { params: { path: { id } }, body: perfil(form) }));
-    } else {
-      dados(await cliente.POST("/api/invoice-profiles", { body: perfil(form) }));
-    }
-  } catch (e) {
-    return falha(e);
-  }
+export async function saveProfile(id: string | null, _: ActionState, form: FormData): Promise<ActionState> {
+  const body = profileData(form);
+  const result = await act(form, async (client) =>
+    unwrap(id ? await client.PUT("/api/invoice-profiles/{id}", { params: { path: { id } }, body }) : await client.POST("/api/invoice-profiles", { body })),
+  );
+  if (!result.ok) return result;
   redirect("/perfis");
 }
 
-export async function removerPerfil(id: string, _: EstadoAcao): Promise<EstadoAcao> {
-  try {
-    const cliente = await api();
-    const { response, error } = await cliente.DELETE("/api/invoice-profiles/{id}", { params: { path: { id } } });
-    if (!response.ok) dados({ error: error ?? {}, response });
-  } catch (e) {
-    return falha(e);
-  }
+export async function removeProfile(id: string): Promise<ActionState> {
+  const result = await act(null, async (client) => ensureOk(await client.DELETE("/api/invoice-profiles/{id}", { params: { path: { id } } })));
+  if (!result.ok) return result;
   refresh();
   return { ok: true };
 }
