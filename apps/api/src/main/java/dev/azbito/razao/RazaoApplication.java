@@ -8,11 +8,11 @@ import org.springframework.modulith.Modulithic;
 /**
  * Razão: sistema contábil multi-tenant para escritórios de contabilidade.
  * <p>
- * Monolito modular (Spring Modulith). Cada pacote direto abaixo deste é um módulo:
- * {@code empresas}, {@code fiscal}, {@code contabilidade}, {@code apuracao} e
- * {@code plataforma} (infraestrutura compartilhada, módulo aberto).
+ * Monolito modular (Spring Modulith). Cada pacote direto abaixo deste é um módulo: {@code companies},
+ * {@code fiscal}, {@code accounting}, {@code taxperiod}, {@code invoicing}, {@code taxauthority} e
+ * {@code platform} (infraestrutura compartilhada, módulo aberto).
  */
-@Modulithic(systemName = "Razão", sharedModules = "plataforma")
+@Modulithic(systemName = "Razão", sharedModules = "platform")
 @SpringBootApplication
 @ConfigurationPropertiesScan
 public class RazaoApplication {

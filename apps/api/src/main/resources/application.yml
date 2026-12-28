@@ -37,8 +37,12 @@ spring:
 
   modulith:
     events:
-      # Publicação concluída é apagada do outbox; pendentes ficam até o reenvio (ReenvioDeEventos).
+      # Publicação concluída é apagada do outbox; pendentes ficam até o reenvio (EventResubmission).
       completion-mode: delete
+      # A tabela do outbox é da V1. A aplicação conecta como razao_app, que não tem permissão de DDL.
+      jdbc:
+        schema-initialization:
+          enabled: false
       externalization:
         enabled: true
 
@@ -54,57 +58,93 @@ spring:
     problemdetails:
       enabled: true
 
+  # Campo sem valor não aparece na resposta: no contrato ele é opcional, não nulo.
+  jackson:
+    default-property-inclusion: non_null
+
   # i18n: pt-BR (padrão), en, es, escolhido pelo Accept-Language.
   messages:
-    basename: i18n/mensagens
+    basename: i18n/messages
     encoding: UTF-8
     fallback-to-system-locale: false
     always-use-message-format: true
 
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 3MB
+      max-file-size: 20MB    # pacote .zip de XML; logo e certificado têm limite próprio, menor
+      max-request-size: 25MB
 
 razao:
-  calculadora:
-    base-url: ${RAZAO_CALCULADORA_URL:http://localhost:8081}
+  # Adianta o relógio em demonstração e teste (ex.: P95D para ver o sistema já em abril). Produção: zero.
+  clock-offset: ${RAZAO_CLOCK_OFFSET:PT0S}
+  fiscal:
+    # Primeiro mês com CBS e IBS cobrados. Antes dele os valores são só informativos.
+    collection-start: 2027-03
+  calculator:
+    base-url: ${RAZAO_CALCULATOR_URL:http://localhost:8081}
     connect-timeout: 2s
     read-timeout: 5s
-    aliquotas-padrao:
-      cbs: 8.8
-      ibs-estadual: 0.05
-      ibs-municipal: 0.05
   # Imagens das empresas. Produção: Cloudflare R2. Local: MinIO (mesma API S3).
-  armazenamento:
+  storage:
     endpoint: ${RAZAO_STORAGE_ENDPOINT:http://localhost:9000}
-    endpoint-publico: ${RAZAO_STORAGE_PUBLIC_ENDPOINT:}
+    public-endpoint: ${RAZAO_STORAGE_PUBLIC_ENDPOINT:}
     bucket: ${RAZAO_STORAGE_BUCKET:razao-imagens}
-    regiao: ${RAZAO_STORAGE_REGION:us-east-1}
+    region: ${RAZAO_STORAGE_REGION:us-east-1}
     access-key: ${RAZAO_STORAGE_ACCESS_KEY:razao}
     secret-key: ${RAZAO_STORAGE_SECRET_KEY:razao-secret}
-    url-publica-base: ${RAZAO_STORAGE_PUBLIC_BASE_URL:}
-    validade-url: 10m
-    criar-bucket: ${RAZAO_STORAGE_CREATE_BUCKET:false}
-  # Emissão de NF-e. O certificado padrão é autoassinado, só para desenvolvimento.
-  # Produção: A1 da empresa vindo de um Secret (RAZAO_NFE_CERTIFICADO=file:/run/secrets/...).
+    public-base-url: ${RAZAO_STORAGE_PUBLIC_BASE_URL:}
+    url-validity: 10m
+    create-bucket: ${RAZAO_STORAGE_CREATE_BUCKET:false}
+  # Chave que cifra certificado, senha e credencial da Receita no banco: openssl rand -base64 32
+  # Sem ela vale a de desenvolvimento, e a emissão na SEFAZ de verdade não sobe.
+  secrets:
+    key: ${RAZAO_SECRETS_KEY:}
+  # Emissão de NF-e. RAZAO_NFE_AUTHORIZER=sefaz fala com a SEFAZ de cada estado, com o certificado A1
+  # que cada empresa cadastra. O certificado daqui é autoassinado e só serve à SEFAZ simulada.
   nfe:
-    certificado: ${RAZAO_NFE_CERTIFICADO:classpath:nfe/certificado-dev.p12}
-    senha-certificado: ${RAZAO_NFE_SENHA_CERTIFICADO:razao-dev}
-    autorizador: ${RAZAO_NFE_AUTORIZADOR:simulado}
-    versao-aplicativo: razao-0.1.0
+    certificate: classpath:nfe/dev-certificate.p12
+    certificate-password: razao-dev
+    authorizer: ${RAZAO_NFE_AUTHORIZER:simulated}
+    simulated-production: ${RAZAO_NFE_SIMULATED_PRODUCTION:false}
+    application-version: razao-0.1.0
+    extra-trust: ${RAZAO_NFE_EXTRA_TRUST:}
+    technical-contact:
+      tax-id: ${RAZAO_NFE_CONTACT_TAX_ID:}
+      name: ${RAZAO_NFE_CONTACT_NAME:}
+      email: ${RAZAO_NFE_CONTACT_EMAIL:}
+      phone: ${RAZAO_NFE_CONTACT_PHONE:}
+  # NFS-e pelo padrão nacional. RAZAO_NFSE_AUTHORIZER=sefin fala com o emissor nacional, com o mesmo
+  # certificado A1 da empresa. Cada empresa escolhe entre teste (produção restrita) e produção.
+  nfse:
+    authorizer: ${RAZAO_NFSE_AUTHORIZER:simulated}
+    simulated-production: ${RAZAO_NFSE_SIMULATED_PRODUCTION:${RAZAO_NFE_SIMULATED_PRODUCTION:false}}
+    production-url: ${RAZAO_NFSE_URL:https://sefin.nfse.gov.br/SefinNacional/}
+    test-url: ${RAZAO_NFSE_TEST_URL:https://sefin.producaorestrita.nfse.gov.br/SefinNacional/}
+  # Apuração assistida da CBS. RAZAO_TAX_AUTHORITY_MODE=live fala com a Receita, com a credencial que cada
+  # empresa cadastra. Produção restrita: https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/
+  tax-authority:
+    mode: ${RAZAO_TAX_AUTHORITY_MODE:simulated}
+    base-url: ${RAZAO_TAX_AUTHORITY_URL:https://api.receitafederal.gov.br/apuracao-cbs/v2/}
+    token-url: ${RAZAO_TAX_AUTHORITY_TOKEN_URL:https://api.receitafederal.gov.br/token}
+  # Fila do que ficou sem resposta (nota, cancelamento, consulta à Receita).
+  work:
+    enabled: ${RAZAO_WORK_ENABLED:true}
+    interval: PT5S
   kafka:
-    criar-topicos: ${RAZAO_KAFKA_CRIAR_TOPICOS:true}
-  eventos:
-    reenvio:
-      habilitado: true
-      intervalo: PT1M
-      idade-minima: PT2M
+    create-topics: ${RAZAO_KAFKA_CREATE_TOPICS:true}
+  events:
+    resubmission:
+      enabled: true
+      interval: PT1M
+      minimum-age: PT2M
 
 server:
   shutdown: graceful
 
 management:
+  # Saúde e métricas em porta própria, que não é publicada: o endereço público só atende a API.
+  server:
+    port: ${RAZAO_MANAGEMENT_PORT:9102}
   endpoints:
     web:
       exposure:
@@ -119,6 +159,11 @@ management:
       enabled: true
     readinessstate:
       enabled: true
+  # Métrica sai por /actuator/prometheus. Sem isto, o Spring também tentaria empurrar por OTLP a cada minuto.
+  otlp:
+    metrics:
+      export:
+        enabled: false
   tracing:
     sampling:
       probability: ${RAZAO_TRACING_SAMPLING:0.1}
@@ -134,6 +179,11 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+    version: openapi_3_1
+  # Chaves em ordem alfabética: a cópia em docs/openapi.json só muda quando o contrato muda.
+  writer-with-order-by-keys: true
+  default-produces-media-type: application/json
+  packages-to-scan: dev.azbito.razao
   swagger-ui:
     path: /swagger-ui.html
 
