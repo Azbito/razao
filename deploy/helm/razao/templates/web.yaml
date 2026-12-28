@@ -1,0 +1,92 @@
+{{- if .Values.web.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "razao.fullname" . }}-web
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicaCount }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      {{- include "razao.web.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "razao.web.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "razao.podSecurity" . | nindent 8 }}
+      containers:
+        - name: web
+          image: "{{ .Values.web.image.repository }}:{{ .Values.web.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          env:
+            - name: AUTH_URL
+              value: {{ required "web.publicUrl é obrigatório" .Values.web.publicUrl | quote }}
+            - name: AUTH_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.web.secret }}, key: auth-secret } }
+            - name: AUTH_KEYCLOAK_ID
+              value: {{ .Values.web.keycloakClientId | quote }}
+            - name: AUTH_KEYCLOAK_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.web.secret }}, key: keycloak-client-secret } }
+            - name: AUTH_KEYCLOAK_ISSUER
+              value: {{ .Values.config.oidcIssuer | quote }}
+            - name: AUTH_KEYCLOAK_INTERNAL_URL
+              value: {{ .Values.web.keycloakInternalUrl | quote }}
+            - name: RAZAO_API_URL
+              value: "http://{{ include "razao.fullname" . }}:{{ .Values.service.port }}"
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            {{- include "razao.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - { name: cache, mountPath: /app/apps/web/.next/cache }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: cache, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "razao.fullname" . }}-web
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  selector:
+    {{- include "razao.web.selectorLabels" . | nindent 4 }}
+  ports:
+    - { name: http, port: 3000, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "razao.fullname" . }}-web
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "razao.web.selectorLabels" . | nindent 6 }}
+{{- end }}

@@ -7,15 +7,14 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build e testes (unidade + integração com Testcontainers)
+  api:
+    name: API (testes de unidade e de integração)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,20 +36,20 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: relatorios-teste
+          name: api-test-reports
           path: |
             apps/api/target/surefire-reports
             apps/api/target/failsafe-reports
 
   web:
-    name: Web (Next.js)
+    name: Web (tipos, lint, testes e build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Tipos gerados batem com o contrato da API
@@ -59,29 +58,30 @@ jobs:
           git diff --exit-code apps/web/src/lib/api/schema.d.ts
       - run: pnpm typecheck
       - run: pnpm lint
-      - name: Build
-        run: pnpm build
-        env:
-          AUTH_SECRET: ci-somente-para-build
-          AUTH_KEYCLOAK_ID: razao-web
-          AUTH_KEYCLOAK_SECRET: ci
-          AUTH_KEYCLOAK_ISSUER: http://localhost:8180/realms/razao
+      - run: pnpm test
+      - run: pnpm build
 
-  helm:
-    name: Infra (Helm + Terraform)
+  infra:
+    name: Infra (Helm e Terraform)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - name: helm lint
-        run: helm lint deploy/helm/razao -f deploy/kind/values-kind.yaml
-      - name: helm template + kubeconform
+      - name: kubeconform
+        run: curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz
+      # Os dois jeitos de instalar: local (kind) e produção com backup ligado.
+      - name: helm lint, template e kubeconform
         run: |
-          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
-          helm template razao deploy/helm/razao -f deploy/kind/values-kind.yaml \
-            | ./kubeconform -strict -summary -ignore-missing-schemas \
-                -schema-location default \
-                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          check() {
+            helm lint deploy/helm/razao "$@"
+            helm template razao deploy/helm/razao "$@" \
+              | ./kubeconform -strict -summary -ignore-missing-schemas \
+                  -schema-location default \
+                  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          }
+          check -f deploy/kind/values-kind.yaml
+          check --set ingress.enabled=true --set serviceMonitor.enabled=true \
+            --set postgres.backup.enabled=true --set postgres.backup.destination=s3://razao-backup/
       - uses: hashicorp/setup-terraform@v3
       - name: terraform validate (Cloudflare R2)
         working-directory: deploy/terraform/cloudflare-r2
@@ -91,8 +91,8 @@ jobs:
           terraform validate
 
   e2e:
-    name: E2E (sistema no ar + calculadora real da Receita)
-    needs: build
+    name: Ponta a ponta (sistema no ar e calculadora real da Receita)
+    needs: [api, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -101,14 +101,27 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Subir o sistema (API, calculadora, Postgres, Kafka, Keycloak)
-        run: docker compose up -d --build --wait --wait-timeout 900 razao
-      - name: Testes ponta a ponta
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # Relógio adiantado: a cobrança da CBS começa em março de 2027, e os testes fecham esse mês.
+      - name: Subir o sistema
+        run: docker compose --profile web up -d --build --wait --wait-timeout 900 web
+        env:
+          RAZAO_CLOCK_OFFSET: P120D
+      - name: API ponta a ponta
         working-directory: apps/api
         run: ./mvnw -B -Pe2e verify
+      - name: Telas no navegador
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter web exec playwright install --with-deps chromium
+          pnpm --filter web e2e
       - name: Logs dos containers
         if: failure()
-        run: docker compose logs --no-color > compose.log
+        run: docker compose --profile web logs --no-color > compose.log
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -116,15 +129,25 @@ jobs:
           path: |
             compose.log
             apps/api/target/failsafe-reports
+            apps/web/test-results
       - name: Derrubar
         if: always()
-        run: docker compose down -v
+        run: docker compose --profile web down -v
 
-  imagens:
+  images:
     name: Imagens (GHCR)
     if: github.ref == 'refs/heads/main'
-    needs: [build, web, helm, e2e]
+    needs: [api, web, infra, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: razao, context: apps/api, file: apps/api/Dockerfile }
+          - { name: razao-web, context: ., file: apps/web/Dockerfile }
+          - { name: calculadora-rtc, context: apps/calculadora, file: apps/calculadora/Dockerfile, version: 1.7.3 }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -133,19 +156,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Razão
-        uses: docker/build-push-action@v6
+      - uses: docker/metadata-action@v5
+        id: meta
         with:
-          context: apps/api
-          push: true
-          tags: ghcr.io/${{ github.repository_owner }}/razao:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/razao:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Calculadora da Receita
-        uses: docker/build-push-action@v6
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          tags: |
+            type=raw,value=${{ matrix.version }},enable=${{ matrix.version != '' }}
+            type=sha,format=long,prefix=,enable=${{ matrix.version == '' }}
+            type=raw,value=latest,enable=${{ matrix.version == '' }}
+      - uses: docker/build-push-action@v6
         with:
-          context: apps/calculadora
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/calculadora-rtc:1.7.3
-          cache-from: type=gha,scope=calculadora
-          cache-to: type=gha,scope=calculadora,mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max

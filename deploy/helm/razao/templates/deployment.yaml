@@ -1,3 +1,7 @@
+{{- $live := or (eq .Values.nfe.authorizer "sefaz") (eq .Values.nfse.authorizer "sefin") (eq .Values.taxAuthority.mode "live") }}
+{{- if and $live .Values.secretsKey.generate }}
+{{- fail "emissão ou Receita de verdade pede secretsKey.generate=false: guarde a chave fora do cluster antes de cifrar certificado e credencial de cliente com ela" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,7 +27,7 @@ spec:
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/path: /actuator/prometheus
-        prometheus.io/port: "{{ .Values.service.port }}"
+        prometheus.io/port: "9102"
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 45
@@ -46,6 +50,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: management
+              containerPort: 9102
           env:
             - name: RAZAO_DB_URL
               value: "jdbc:postgresql://{{ .Values.database.host }}:5432/{{ .Values.database.name }}"
@@ -61,10 +67,10 @@ spec:
               value: {{ .Values.config.dbPoolSize | quote }}
             - name: RAZAO_KAFKA_BOOTSTRAP
               value: {{ .Values.kafka.bootstrap | quote }}
-            - name: RAZAO_KAFKA_CRIAR_TOPICOS
-              value: {{ not .Values.kafka.topicos.criar | quote }}
-            - name: RAZAO_CALCULADORA_URL
-              value: "http://{{ include "razao.fullname" . }}-calculadora:8080"
+            - name: RAZAO_KAFKA_CREATE_TOPICS
+              value: {{ not .Values.kafka.topics.create | quote }}
+            - name: RAZAO_CALCULATOR_URL
+              value: "http://{{ include "razao.fullname" . }}-calculator:8080"
             - name: RAZAO_OIDC_ISSUER
               value: {{ .Values.config.oidcIssuer | quote }}
             - name: RAZAO_OIDC_JWKS
@@ -89,23 +95,41 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ .Values.storage.credentialsSecret }}, key: access-key-id } }
             - name: RAZAO_STORAGE_SECRET_KEY
               valueFrom: { secretKeyRef: { name: {{ .Values.storage.credentialsSecret }}, key: secret-access-key } }
-            - name: RAZAO_NFE_AUTORIZADOR
-              value: {{ .Values.nfe.autorizador | quote }}
-            {{- if .Values.nfe.certificadoSecret }}
-            - name: RAZAO_NFE_CERTIFICADO
-              value: file:/run/secrets/nfe/certificado.p12
-            - name: RAZAO_NFE_SENHA_CERTIFICADO
-              valueFrom: { secretKeyRef: { name: {{ .Values.nfe.certificadoSecret }}, key: senha } }
+            - name: RAZAO_NFE_AUTHORIZER
+              value: {{ .Values.nfe.authorizer | quote }}
+            - name: RAZAO_NFE_SIMULATED_PRODUCTION
+              value: {{ .Values.nfe.simulatedProduction | quote }}
+            {{- if .Values.nfe.technicalContact.taxId }}
+            - name: RAZAO_NFE_CONTACT_TAX_ID
+              value: {{ .Values.nfe.technicalContact.taxId | quote }}
+            - name: RAZAO_NFE_CONTACT_NAME
+              value: {{ .Values.nfe.technicalContact.name | quote }}
+            - name: RAZAO_NFE_CONTACT_EMAIL
+              value: {{ .Values.nfe.technicalContact.email | quote }}
+            - name: RAZAO_NFE_CONTACT_PHONE
+              value: {{ .Values.nfe.technicalContact.phone | quote }}
             {{- end }}
+            - name: RAZAO_NFSE_AUTHORIZER
+              value: {{ .Values.nfse.authorizer | quote }}
+            - name: RAZAO_NFSE_SIMULATED_PRODUCTION
+              value: {{ .Values.nfse.simulatedProduction | quote }}
+            - name: RAZAO_TAX_AUTHORITY_MODE
+              value: {{ .Values.taxAuthority.mode | quote }}
+            {{- with .Values.taxAuthority.baseUrl }}
+            - name: RAZAO_TAX_AUTHORITY_URL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: RAZAO_SECRETS_KEY
+              valueFrom: { secretKeyRef: { name: {{ .Values.secretsKey.secret }}, key: key } }
           startupProbe:
-            httpGet: { path: /actuator/health/liveness, port: http }
+            httpGet: { path: /actuator/health/liveness, port: management }
             periodSeconds: 5
             failureThreshold: 36
           livenessProbe:
-            httpGet: { path: /actuator/health/liveness, port: http }
+            httpGet: { path: /actuator/health/liveness, port: management }
             periodSeconds: 10
           readinessProbe:
-            httpGet: { path: /actuator/health/readiness, port: http }
+            httpGet: { path: /actuator/health/readiness, port: management }
             periodSeconds: 5
           lifecycle:
             # Dá tempo de o Service tirar o pod do balanceamento antes do shutdown gracioso.
@@ -120,20 +144,6 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-            {{- if .Values.nfe.certificadoSecret }}
-            - name: certificado-nfe
-              mountPath: /run/secrets/nfe
-              readOnly: true
-            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
-        {{- if .Values.nfe.certificadoSecret }}
-        - name: certificado-nfe
-          secret:
-            secretName: {{ .Values.nfe.certificadoSecret }}
-            defaultMode: 0440   # leitura pelo fsGroup 10001; ninguém mais
-            items:
-              - key: certificado.p12
-                path: certificado.p12
-        {{- end }}

@@ -1,0 +1,20 @@
+{{- if .Values.serviceMonitor.enabled }}
+{{- range $c := list (dict "component" "api" "port" "management" "path" "/actuator/prometheus") (dict "component" "calculator" "port" "management" "path" "/metrics") }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "razao.fullname" $ }}-{{ $c.component }}
+  labels:
+    {{- include "razao.labels" $ | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+      app.kubernetes.io/component: {{ $c.component }}
+  endpoints:
+    - port: {{ $c.port }}
+      path: {{ $c.path }}
+      interval: {{ $.Values.serviceMonitor.interval }}
+{{- end }}
+{{- end }}

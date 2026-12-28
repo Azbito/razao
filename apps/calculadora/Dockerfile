@@ -5,10 +5,11 @@
 
 # ---------------------------------------------------------------- build
 FROM eclipse-temurin:25-jdk AS build
-ARG CALCULADORA_VERSAO=1.7.3
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+ARG CALCULATOR_VERSION=1.7.3
+# wget: é com ele que o mvnw baixa o próprio wrapper.
+RUN apt-get update && apt-get install -y --no-install-recommends git wget && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-RUN git clone --depth 1 --branch "${CALCULADORA_VERSAO}" \
+RUN git clone --depth 1 --branch "${CALCULATOR_VERSION}" \
       https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git .
 # Gera o banco SQLite com as tabelas oficiais (alíquotas, cClassTrib, NCM/NBS...) e empacota.
 RUN --mount=type=cache,target=/root/.m2 \
@@ -18,9 +19,9 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 # ---------------------------------------------------------------- runtime
 FROM eclipse-temurin:25-jre
-ARG CALCULADORA_VERSAO=1.7.3
+ARG CALCULATOR_VERSION=1.7.3
 LABEL org.opencontainers.image.source="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" \
-      org.opencontainers.image.version="${CALCULADORA_VERSAO}" \
+      org.opencontainers.image.version="${CALCULATOR_VERSION}" \
       org.opencontainers.image.licenses="MIT"
 RUN groupadd --system --gid 10001 calc && useradd --system --uid 10001 --gid calc calc
 WORKDIR /app

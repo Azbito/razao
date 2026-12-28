@@ -18,8 +18,28 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: api
 {{- end -}}
 
-{{- define "razao.calculadora.selectorLabels" -}}
+{{- define "razao.calculator.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "razao.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
-app.kubernetes.io/component: calculadora
+app.kubernetes.io/component: calculator
+{{- end -}}
+
+{{- define "razao.web.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "razao.name" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: web
+{{- end -}}
+
+{{- define "razao.podSecurity" -}}
+runAsNonRoot: true
+runAsUser: 10001
+runAsGroup: 10001
+fsGroup: 10001
+seccompProfile: { type: RuntimeDefault }
+{{- end -}}
+
+{{- define "razao.containerSecurity" -}}
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: true
+capabilities: { drop: ["ALL"] }
 {{- end -}}

@@ -1,4 +1,5 @@
-# Ambiente local completo: docker compose up --build
+# Ambiente local completo: docker compose --profile web up --build
+#   Web:            http://localhost:3000
 #   API:            http://localhost:8080/swagger-ui.html
 #   Calculadora:    http://localhost:8081/api/swagger-ui.html
 #   Keycloak:       http://localhost:8180  (admin / admin)
@@ -14,7 +15,8 @@ services:
     volumes:
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - pgdata:/var/lib/postgresql/data
-    ports: ["5432:5432"]
+    # 5433 no host: a 5432 costuma estar com um PostgreSQL instalado na máquina.
+    ports: ["${RAZAO_DB_PORT:-5433}:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d razao"]
       interval: 5s
@@ -66,7 +68,8 @@ services:
 
   # Em produção é o Cloudflare R2; localmente o MinIO, que fala a mesma API S3.
   minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    # A MinIO tirou as imagens do Docker Hub e do quay.io; a Chainguard só publica a tag latest.
+    image: cgr.dev/chainguard/minio:latest
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: razao
@@ -75,11 +78,18 @@ services:
       - miniodata:/data
     ports: ["9000:9000", "9001:9001"]
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      # A imagem não tem mc nem curl: HTTP na mão, com o que o shell já traz.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf "GET /minio/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 &&
+          read -r status <&3 &&
+          [[ "$$status" == *" 200 "* ]]
       interval: 5s
       retries: 20
 
-  calculadora:
+  calculator:
     build: ./apps/calculadora
     image: razao/calculadora-rtc:1.7.3
     ports: ["8081:8080"]
@@ -93,8 +103,11 @@ services:
       interval: 10s
       retries: 30
 
+  # Grafana com os traces. Fica de fora do dia a dia; para ligar:
+  #   RAZAO_TRACING_SAMPLING=1 docker compose --profile observability up -d
   lgtm:
     image: grafana/otel-lgtm:latest
+    profiles: [observability]
     ports: ["3001:3000", "4318:4318"]
 
   razao:
@@ -102,33 +115,64 @@ services:
     image: razao/razao:dev
     depends_on:
       postgres: { condition: service_healthy }
-      calculadora: { condition: service_healthy }
+      calculator: { condition: service_healthy }
       kafka: { condition: service_healthy }
       keycloak: { condition: service_healthy }
       minio: { condition: service_healthy }
     environment:
       RAZAO_DB_URL: jdbc:postgresql://postgres:5432/razao
       RAZAO_KAFKA_BOOTSTRAP: kafka:9092
-      RAZAO_CALCULADORA_URL: http://calculadora:8080
+      RAZAO_CALCULATOR_URL: http://calculator:8080
       RAZAO_OIDC_ISSUER: http://localhost:8180/realms/razao
       RAZAO_OIDC_JWKS: http://keycloak:8080/realms/razao/protocol/openid-connect/certs
       RAZAO_OTLP_ENDPOINT: http://lgtm:4318/v1/traces
-      RAZAO_TRACING_SAMPLING: "1.0"
+      RAZAO_TRACING_SAMPLING: ${RAZAO_TRACING_SAMPLING:-0}
       RAZAO_STORAGE_ENDPOINT: http://minio:9000
       # URLs assinadas precisam do host que o navegador enxerga.
       RAZAO_STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
       RAZAO_STORAGE_CREATE_BUCKET: "true"
+      # SEFAZ simulada também no ambiente de produção, para testar a emissão inteira sem nota de verdade.
+      RAZAO_NFE_SIMULATED_PRODUCTION: "true"
+      # Adianta o relógio da API e das telas. Ex.: RAZAO_CLOCK_OFFSET=P120D mostra o sistema com a cobrança já valendo.
+      RAZAO_CLOCK_OFFSET: ${RAZAO_CLOCK_OFFSET:-PT0S}
+      # Só do ambiente local. Em produção, gere outra: openssl rand -base64 32
+      RAZAO_SECRETS_KEY: ${RAZAO_SECRETS_KEY:-bG9jYWwtc29tZW50ZS1sb2NhbC1zb21lbnRlLTAwMDE=}
     ports: ["8080:8080"]
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/9102 &&
           printf "GET /actuator/health/readiness HTTP/1.0\r\n\r\n" >&3 &&
           grep -q UP <&3'
       interval: 10s
       start_period: 30s
       retries: 30
+
+  # O front. Para mexer nele, use iniciar-web.cmd (ou pnpm dev) no lugar deste container.
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: razao/web:dev
+    profiles: [web]
+    depends_on:
+      razao: { condition: service_healthy }
+    environment:
+      AUTH_URL: http://localhost:3000
+      AUTH_SECRET: ${AUTH_SECRET:-local-somente-local-somente-local-0001}
+      AUTH_KEYCLOAK_ID: razao-web
+      AUTH_KEYCLOAK_SECRET: razao-web-dev-secret
+      # O navegador usa o endereço público; o servidor fala com o Keycloak pela rede do compose.
+      AUTH_KEYCLOAK_ISSUER: http://localhost:8180/realms/razao
+      AUTH_KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/razao
+      RAZAO_API_URL: http://razao:8080
+      RAZAO_CLOCK_OFFSET: ${RAZAO_CLOCK_OFFSET:-PT0S}
+    ports: ["3000:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      retries: 12
 
 volumes:
   pgdata:

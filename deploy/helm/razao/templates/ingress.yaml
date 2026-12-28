@@ -1,10 +1,17 @@
 {{- if .Values.ingress.enabled }}
+# O navegador só fala com o web; a API só ganha endereço público se ingress.apiHost for informado.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "razao.fullname" . }}
   labels:
     {{- include "razao.labels" . | nindent 4 }}
+  annotations:
+    # Pacote de XML importado: até 25 MB.
+    nginx.ingress.kubernetes.io/proxy-body-size: 25m
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   {{- with .Values.ingress.tls }}
@@ -12,7 +19,19 @@ spec:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   rules:
+    {{- if .Values.web.enabled }}
     - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "razao.fullname" . }}-web
+                port: { name: http }
+    {{- end }}
+    {{- if .Values.ingress.apiHost }}
+    - host: {{ .Values.ingress.apiHost }}
       http:
         paths:
           - path: /
@@ -21,25 +40,5 @@ spec:
               service:
                 name: {{ include "razao.fullname" . }}
                 port: { name: http }
----
-{{- end }}
-{{- if .Values.serviceMonitor.enabled }}
-{{- range $c := list (dict "componente" "api" "porta" "http" "path" "/actuator/prometheus") (dict "componente" "calculadora" "porta" "management" "path" "/metrics") }}
----
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: {{ include "razao.fullname" $ }}-{{ $c.componente }}
-  labels:
-    {{- include "razao.labels" $ | nindent 4 }}
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/instance: {{ $.Release.Name }}
-      app.kubernetes.io/component: {{ $c.componente }}
-  endpoints:
-    - port: {{ $c.porta }}
-      path: {{ $c.path }}
-      interval: {{ $.Values.serviceMonitor.interval }}
-{{- end }}
+    {{- end }}
 {{- end }}

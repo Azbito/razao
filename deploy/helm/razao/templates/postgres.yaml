@@ -1,5 +1,5 @@
-{{- if .Values.postgres.criarCluster }}
-{{- $existente := lookup "v1" "Secret" .Release.Namespace .Values.database.appSecret }}
+{{- if .Values.postgres.createCluster }}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace .Values.database.appSecret }}
 # Senha do razao_app gerada uma vez e preservada em upgrades (lookup + resource-policy keep).
 apiVersion: v1
 kind: Secret
@@ -13,8 +13,8 @@ metadata:
 type: kubernetes.io/basic-auth
 stringData:
   username: razao_app
-  {{- if $existente }}
-  password: {{ index $existente.data "password" | b64dec | quote }}
+  {{- if $existing }}
+  password: {{ index $existing.data "password" | b64dec | quote }}
   {{- else }}
   password: {{ randAlphaNum 32 | quote }}
   {{- end }}
@@ -24,18 +24,26 @@ stringData:
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: {{ .Values.postgres.nomeCluster }}
+  name: {{ .Values.postgres.clusterName }}
   labels:
     {{- include "razao.labels" . | nindent 4 }}
 spec:
-  instances: {{ .Values.postgres.instancias }}
-  imageName: {{ .Values.postgres.imagem }}
+  instances: {{ .Values.postgres.instances }}
+  imageName: {{ .Values.postgres.image }}
   storage:
     size: {{ .Values.postgres.storage }}
   bootstrap:
     initdb:
       database: {{ .Values.database.name }}
       owner: razao_owner
+  {{- if .Values.postgres.backup.enabled }}
+  # Guarda cada mudança no bucket: dá para voltar o banco a qualquer minuto dentro do prazo de retenção.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ .Values.postgres.clusterName }}-backup
+  {{- end }}
   managed:
     roles:
       - name: razao_app
@@ -45,4 +53,49 @@ spec:
         bypassrls: false
         passwordSecret:
           name: {{ .Values.database.appSecret }}
+{{- if .Values.postgres.backup.enabled }}
+---
+# Precisa do plugin Barman Cloud no cluster (docs/backup.md).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ .Values.postgres.clusterName }}-backup
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  retentionPolicy: {{ .Values.postgres.backup.retention | quote }}
+  configuration:
+    destinationPath: {{ required "postgres.backup.destination é obrigatório com backup ligado" .Values.postgres.backup.destination | quote }}
+    endpointURL: {{ .Values.postgres.backup.endpoint | default .Values.storage.endpoint | quote }}
+    s3Credentials:
+      accessKeyId: { name: {{ .Values.postgres.backup.credentialsSecret }}, key: access-key-id }
+      secretAccessKey: { name: {{ .Values.postgres.backup.credentialsSecret }}, key: secret-access-key }
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  # R2 e MinIO não aceitam o checksum que o cliente S3 da AWS passou a mandar por padrão.
+  instanceSidecarConfiguration:
+    env:
+      - { name: AWS_REQUEST_CHECKSUM_CALCULATION, value: when_required }
+      - { name: AWS_RESPONSE_CHECKSUM_VALIDATION, value: when_required }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ .Values.postgres.clusterName }}-daily
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.postgres.backup.schedule | quote }}
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: {{ .Values.postgres.clusterName }}
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+{{- end }}
 {{- end }}

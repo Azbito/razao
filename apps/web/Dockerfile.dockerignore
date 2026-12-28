@@ -1,0 +1,10 @@
+# Só o que a imagem do web usa. O resto do repositório não entra no contexto.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/web
+apps/web/node_modules
+apps/web/.next
+apps/web/.env*
+apps/web/e2e

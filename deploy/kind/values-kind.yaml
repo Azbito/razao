@@ -20,14 +20,14 @@ config:
   tracingSampling: "0.0"
 
 kafka:
-  topicos:
+  topics:
     replicas: 1
 
 postgres:
-  instancias: 1
+  instances: 1
   storage: 1Gi
 
-calculadora:
+calculator:
   replicaCount: 1
 
 # MinIO no lugar do R2 (deploy/infra/minio.yaml). Assinatura com localhost:9000 por causa do port-forward.
@@ -35,5 +35,21 @@ storage:
   endpoint: http://minio:9000
   publicEndpoint: http://localhost:9000
   region: us-east-1
-  credentialsSecret: minio-credenciais
+  credentialsSecret: minio-credentials
   createBucket: true
+
+# Chave gerada pelo chart: serve para o ambiente local, onde não há certificado de cliente.
+secretsKey:
+  generate: true
+
+nfe:
+  simulatedProduction: true
+
+web:
+  replicaCount: 1
+  image:
+    repository: ghcr.io/azbito/razao-web
+    tag: dev
+    pullPolicy: Never
+  publicUrl: http://localhost:3000
+  keycloakInternalUrl: http://keycloak:8080/realms/razao

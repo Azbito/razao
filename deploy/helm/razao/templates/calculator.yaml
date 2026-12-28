@@ -1,23 +1,23 @@
-{{- if .Values.calculadora.enabled }}
+{{- if .Values.calculator.enabled }}
 # Calculadora de Tributos da Receita Federal como serviço interno.
 # Deployment separado (e não sidecar): ela mantém ~100 MB de cache de alíquotas/NCM em memória,
 # então compartilhar poucas réplicas é mais barato que uma cópia por pod da API.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "razao.fullname" . }}-calculadora
+  name: {{ include "razao.fullname" . }}-calculator
   labels:
     {{- include "razao.labels" . | nindent 4 }}
-    app.kubernetes.io/component: calculadora
+    app.kubernetes.io/component: calculator
 spec:
-  replicas: {{ .Values.calculadora.replicaCount }}
+  replicas: {{ .Values.calculator.replicaCount }}
   selector:
     matchLabels:
-      {{- include "razao.calculadora.selectorLabels" . | nindent 6 }}
+      {{- include "razao.calculator.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "razao.calculadora.selectorLabels" . | nindent 8 }}
+        {{- include "razao.calculator.selectorLabels" . | nindent 8 }}
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -25,8 +25,8 @@ spec:
         runAsUser: 10001
         seccompProfile: { type: RuntimeDefault }
       containers:
-        - name: calculadora
-          image: "{{ .Values.calculadora.image.repository }}:{{ .Values.calculadora.image.tag }}"
+        - name: calculator
+          image: "{{ .Values.calculator.image.repository }}:{{ .Values.calculator.image.tag }}"
           ports:
             - { name: http, containerPort: 8080 }
             - { name: management, containerPort: 9101 }
@@ -41,7 +41,7 @@ spec:
             httpGet: { path: /health, port: management }
             periodSeconds: 10
           resources:
-            {{- toYaml .Values.calculadora.resources | nindent 12 }}
+            {{- toYaml .Values.calculator.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -54,13 +54,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "razao.fullname" . }}-calculadora
+  name: {{ include "razao.fullname" . }}-calculator
   labels:
     {{- include "razao.labels" . | nindent 4 }}
-    app.kubernetes.io/component: calculadora
+    app.kubernetes.io/component: calculator
 spec:
   selector:
-    {{- include "razao.calculadora.selectorLabels" . | nindent 4 }}
+    {{- include "razao.calculator.selectorLabels" . | nindent 4 }}
   ports:
     - { name: http, port: 8080, targetPort: http }
     - { name: management, port: 9101, targetPort: management }

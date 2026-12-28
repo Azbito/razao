@@ -21,14 +21,14 @@ variable "location" {
   default     = null
 }
 
-variable "dominio_publico" {
+variable "public_domain" {
   description = "Domínio para servir as imagens pela CDN (ex.: imagens.exemplo.com.br). Nulo = bucket privado, API devolve URL assinada."
   type        = string
   default     = null
 }
 
 variable "zone_id" {
-  description = "Zona DNS do domínio público (obrigatória se dominio_publico for informado)"
+  description = "Zona DNS do domínio público (obrigatória se public_domain for informado)"
   type        = string
   default     = null
 }

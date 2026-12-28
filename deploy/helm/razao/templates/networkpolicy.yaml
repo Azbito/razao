@@ -3,13 +3,13 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "razao.fullname" . }}-calculadora
+  name: {{ include "razao.fullname" . }}-calculator
   labels:
     {{- include "razao.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      {{- include "razao.calculadora.selectorLabels" . | nindent 6 }}
+      {{- include "razao.calculator.selectorLabels" . | nindent 6 }}
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -34,10 +34,37 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
+        - podSelector:
+            matchLabels:
+              {{- include "razao.web.selectorLabels" . | nindent 14 }}
+        {{- if .Values.ingress.apiHost }}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
-        - podSelector: {}
+        {{- end }}
       ports:
         - { port: 8080, protocol: TCP }
+    - ports:   # saúde (kubelet) e métricas (Prometheus de qualquer namespace)
+        - { port: 9102, protocol: TCP }
+{{- if .Values.web.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "razao.fullname" . }}-web
+  labels:
+    {{- include "razao.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "razao.web.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+      ports:
+        - { port: 3000, protocol: TCP }
+{{- end }}
 {{- end }}

@@ -1,18 +1,18 @@
-{{- if .Values.kafka.topicos.criar }}
-{{- range $topico := list "razao.fiscal.documento-registrado" "razao.apuracao.fechada" }}
+{{- if .Values.kafka.topics.create }}
+{{- range $topic := list "razao.fiscal.document-registered" "razao.fiscal.document-cancelled" "razao.tax-period.closed" "razao.tax-period.reopened" }}
 ---
 apiVersion: kafka.strimzi.io/v1beta2
 kind: KafkaTopic
 metadata:
-  name: {{ $topico }}
+  name: {{ $topic }}
   labels:
-    strimzi.io/cluster: {{ $.Values.kafka.topicos.cluster }}
+    strimzi.io/cluster: {{ $.Values.kafka.topics.cluster }}
 spec:
-  topicName: {{ $topico }}
-  partitions: {{ $.Values.kafka.topicos.particoes }}
-  replicas: {{ $.Values.kafka.topicos.replicas }}
+  topicName: {{ $topic }}
+  partitions: {{ $.Values.kafka.topics.partitions }}
+  replicas: {{ $.Values.kafka.topics.replicas }}
   config:
     retention.ms: 604800000
-    min.insync.replicas: {{ if gt (int $.Values.kafka.topicos.replicas) 1 }}2{{ else }}1{{ end }}
+    min.insync.replicas: {{ if gt (int $.Values.kafka.topics.replicas) 1 }}2{{ else }}1{{ end }}
 {{- end }}
 {{- end }}

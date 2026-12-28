@@ -26,7 +26,15 @@ ingress:
   enabled: false
   className: nginx
   host: razao.local
+  ## Endereço público da API, para integrações. Vazio = só o web fala com ela, por dentro do cluster.
+  apiHost: ""
+  annotations: {}
   tls: []
+
+## Secret com "key": 32 bytes em Base64 (openssl rand -base64 32). Cifra certificados e credenciais no banco.
+secretsKey:
+  secret: razao-secrets-key
+  generate: false          # true só fora de produção: o chart cria a chave
 
 config:
   oidcIssuer: http://keycloak.razao.svc:8080/realms/razao
@@ -46,11 +54,11 @@ database:
 kafka:
   bootstrap: razao-kafka-kafka-bootstrap:9092
   ## Strimzi: cria KafkaTopic declarativamente (GitOps) em vez de o app criar tópicos.
-  topicos:
-    criar: true
+  topics:
+    create: true
     cluster: razao-kafka
     replicas: 3
-    particoes: 6
+    partitions: 6
 
 ## ------------------------------------------------------------------ Imagens (Cloudflare R2)
 ## Bucket criado pelo Terraform (deploy/terraform/cloudflare-r2). As chaves de API do R2 ficam
@@ -66,20 +74,60 @@ storage:
 
 ## ------------------------------------------------------------------ NF-e
 nfe:
-  autorizador: simulado       # SEFAZ simulada; o adaptador SOAP real entra aqui (ADR 0006)
-  # Secret com o A1 (chaves certificado.p12 e senha). Vazio = certificado de desenvolvimento.
-  certificadoSecret: ""
+  ## sefaz: fala com a SEFAZ de cada estado, com o certificado A1 que cada empresa cadastra na tela.
+  ## simulated: nenhuma nota sai de verdade.
+  authorizer: simulated
+  simulatedProduction: false  # deixa a SEFAZ simulada atender também o ambiente de produção
+  ## Responsável técnico pelo sistema, que vai no XML. Alguns estados exigem.
+  technicalContact: { taxId: "", name: "", email: "", phone: "" }
+
+nfse:
+  ## sefin: fala com o emissor nacional da NFS-e, com o mesmo certificado A1. simulated: nada sai de verdade.
+  authorizer: simulated
+  simulatedProduction: false
+
+taxAuthority:
+  ## live: busca a apuração da CBS na Receita, com a credencial que cada empresa cadastra na tela.
+  mode: simulated
+  ## Vazio usa a produção. Produção restrita: https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/
+  baseUrl: ""
 
 ## ------------------------------------------------------------------ CloudNativePG
 postgres:
-  criarCluster: true
-  nomeCluster: razao-pg          # gera o Service razao-pg-rw e o Secret razao-pg-app
-  instancias: 3
+  createCluster: true
+  clusterName: razao-pg          # gera o Service razao-pg-rw e o Secret razao-pg-app
+  instances: 3
   storage: 5Gi
-  imagem: ghcr.io/cloudnative-pg/postgresql:17
+  image: ghcr.io/cloudnative-pg/postgresql:17
+  ## Cópia contínua num bucket S3 (R2 serve). Como instalar o plugin e como voltar um backup: docs/backup.md
+  backup:
+    enabled: false
+    destination: ""              # ex.: s3://razao-backup/
+    endpoint: ""                 # vazio = storage.endpoint
+    credentialsSecret: razao-backup   # access-key-id e secret-access-key, de um token só deste bucket
+    schedule: "0 0 3 * * *"      # segundo minuto hora dia mês dia-da-semana, em UTC
+    retention: 90d
+
+## ------------------------------------------------------------------ Web (Next.js)
+web:
+  enabled: true
+  image:
+    repository: ghcr.io/azbito/razao-web
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  publicUrl: https://razao.local
+  keycloakClientId: razao-web
+  ## Endereço do realm visto de dentro do cluster. Vazio = usa config.oidcIssuer.
+  keycloakInternalUrl: http://keycloak.razao.svc:8080/realms/razao
+  ## Secret com auth-secret (openssl rand -base64 32) e keycloak-client-secret.
+  secret: razao-web
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits:   { memory: 512Mi }
 
 ## ------------------------------------------------------------------ Calculadora da Receita
-calculadora:
+calculator:
   enabled: true
   image:
     repository: ghcr.io/azbito/calculadora-rtc

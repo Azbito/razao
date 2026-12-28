@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: Secret
 metadata:
-  name: minio-credenciais
+  name: minio-credentials
 type: Opaque
 stringData:
   access-key-id: razao
@@ -23,13 +23,13 @@ spec:
     spec:
       containers:
         - name: minio
-          image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+          image: cgr.dev/chainguard/minio:latest
           args: ["server", "/data", "--console-address", ":9001"]
           env:
             - name: MINIO_ROOT_USER
-              valueFrom: { secretKeyRef: { name: minio-credenciais, key: access-key-id } }
+              valueFrom: { secretKeyRef: { name: minio-credentials, key: access-key-id } }
             - name: MINIO_ROOT_PASSWORD
-              valueFrom: { secretKeyRef: { name: minio-credenciais, key: secret-access-key } }
+              valueFrom: { secretKeyRef: { name: minio-credentials, key: secret-access-key } }
           ports:
             - { name: s3, containerPort: 9000 }
             - { name: console, containerPort: 9001 }
